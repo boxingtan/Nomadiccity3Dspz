@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: #000; }
+  body { -webkit-font-smoothing: antialiased; font-family: 'Geist', ui-sans-serif, system-ui, sans-serif; }
+  a { color: #fff; text-decoration: none; }
+  a:hover { color: #fff; }
+  .serif { font-family: 'Instrument Serif', serif; font-weight: 400; }
+  @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes blurUp {
+    0% { opacity: 0; filter: blur(12px); transform: translateY(40px); }
+    55% { opacity: 0.6; filter: blur(4px); transform: translateY(-4px); }
+    100% { opacity: 1; filter: blur(0px); transform: translateY(0); }
+  }
+  .liquid-glass {
+    background: rgba(255,255,255,0.02);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  .fc-mobile-toggle { display: none; }
+  .fc-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .fc-detail-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 56px; }
+  .fc-about-grid { display: grid; grid-template-columns: 360px 1fr; gap: 64px; }
+  .fc-cv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+  .fc-hero-row { display: flex; align-items: center; gap: 48px; }
+  @media (max-width: 860px) {
+    .hide-mobile { display: none !important; }
+    .fc-mobile-toggle { display: flex !important; }
+    .fc-grid2, .fc-detail-grid, .fc-about-grid, .fc-cv-grid { grid-template-columns: 1fr; }
+    .fc-hero-row { flex-direction: column; align-items: flex-start; }
+    .fc-hero-vid { width: 100% !important; max-height: 44vh !important; }
+    .fc-hero-vid-wrap { justify-content: center !important; }
+    .fc-hero-grad { background: linear-gradient(to top, rgba(0,0,0,0.78), rgba(0,0,0,0.3) 55%, rgba(0,0,0,0.55)) !important; }
+    .fc-hero-row { padding-top: 88px !important; }
+  }
+</style>
+</helmet>
+
+<div ref="{{ rootRef }}" style="background:#000; color:#fff; min-height:100vh; overflow-x:hidden; font-family:'Geist', sans-serif;">
+
+  <!-- ===================== PERSISTENT NAVBAR ===================== -->
+  <nav style="position:fixed; top:0; left:0; right:0; z-index:60; display:flex; align-items:center; justify-content:space-between; padding:20px clamp(24px,6vw,64px); background:linear-gradient(to bottom, rgba(0,0,0,0.75), rgba(0,0,0,0)); pointer-events:none;">
+    <div style="display:flex; align-items:center; gap:40px; pointer-events:auto;">
+      <a onClick="{{ goHome }}" style="font-size:clamp(18px,2vw,20px); font-weight:600; letter-spacing:-0.02em; color:#fff; cursor:pointer;">AmbiguousVision</a>
+      <div class="hide-mobile" style="display:flex; align-items:center; gap:28px;">
+        <a onClick="{{ goHome }}" style="{{ navHome }}">Home</a>
+        <a onClick="{{ goWorks }}" style="{{ navWorks }}">Works</a>
+        <a onClick="{{ goAbout }}" style="{{ navAbout }}">About</a>
+        <a onClick="{{ goContact }}" style="{{ navContact }}">Reach Us</a>
+      </div>
+    </div>
+    <button onClick="{{ toggleMenu }}" class="fc-mobile-toggle" style="pointer-events:auto; position:relative; z-index:70; width:44px; height:44px; align-items:center; justify-content:center; border:none; background:transparent; cursor:pointer;">
+      <span style="{{ menuIconStyle }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg></span>
+      <span style="{{ closeIconStyle }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span>
+    </button>
+  </nav>
+
+  <!-- Mobile menu overlay -->
+  <div style="{{ mobileMenuStyle }}">
+    <div style="{{ mobileMenuInnerStyle }}">
+      <a onClick="{{ goHome }}" style="font-size:30px; font-weight:500; color:rgba(255,255,255,0.9); margin-bottom:24px; cursor:pointer;">Home</a>
+      <a onClick="{{ goWorks }}" style="font-size:30px; font-weight:500; color:rgba(255,255,255,0.9); margin-bottom:24px; cursor:pointer;">Works</a>
+      <a onClick="{{ goAbout }}" style="font-size:30px; font-weight:500; color:rgba(255,255,255,0.9); margin-bottom:24px; cursor:pointer;">About</a>
+      <a onClick="{{ goContact }}" style="font-size:30px; font-weight:500; color:rgba(255,255,255,0.9); cursor:pointer;">Reach Us</a>
+    </div>
+  </div>
+
+  <!-- ===================== HOME ===================== -->
+  <section data-screen-label="Home" style="position:relative; height:100vh; width:100%; overflow:hidden; background:#000; display:{{ homeDisplay }}; flex-direction:column;">
+    <div class="fc-hero-vid-wrap" style="position:absolute; inset:0; display:flex; align-items:center; justify-content:flex-end; pointer-events:none;">
+      <video ref="{{ heroVideoRef }}" muted="" autoplay="" playsinline="" preload="auto" src="hero-video.mp4" title="Click to replay" class="fc-hero-vid" style="pointer-events:auto; cursor:pointer; width:80%; aspect-ratio:16/9; height:auto; max-height:78vh; object-fit:cover; mask-image:linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent), linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); mask-composite:intersect; -webkit-mask-image:linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent), linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); -webkit-mask-composite:source-in;"></video>
+    </div>
+    <div class="fc-hero-grad" style="position:absolute; inset:0; background:linear-gradient(to right, rgba(0,0,0,0.85), rgba(0,0,0,0.45) 40%, transparent 65%); pointer-events:none;"></div>
+    <div class="fc-hero-row" style="position:relative; z-index:10; justify-content:space-between; height:100%; padding:clamp(100px,13vh,150px) clamp(24px,6vw,64px) clamp(40px,5vw,64px);">
+      <div style="display:flex; flex-direction:column; justify-content:space-between; height:100%; min-width:0;">
+      <div style="max-width:820px;">
+        <div style="font-size:clamp(12px,1.2vw,14px); letter-spacing:0.12em; text-transform:uppercase; color:rgba(255,255,255,0.85); margin-bottom:24px; animation:blurUp 0.9s ease 0.15s both;">DIGITAL MEDIA ART · SPATIAL INSTALLATION · CINEMATIC PRACTICE</div>
+        <h1 style="font-size:clamp(40px,7vw,88px); font-weight:500; line-height:1.05; letter-spacing:-0.03em; color:#fff;"><span style="display: inline-block; animation: 1s ease 0.4s 1 normal both running blurUp;">Ambiguous<br>Vision</span><br><span class="serif" style="display: inline-block; font-style: italic; animation: 1s ease 0.65s 1 normal both running blurUp; width: 672px; height: 44px">Where reality blurs into art&nbsp;</span></h1>
+      </div>
+      <div>
+        <p style="font-size:clamp(14px,1.4vw,18px); line-height:1.6; color:rgba(255,255,255,0.65); max-width:540px; margin-bottom:24px; animation:blurUp 0.9s ease 1s both;">Ambiguous Vision explores the perceptual boundary between physical reality and virtual imagery. Artist Tianren Liu introduces cinematic logic into spatial art, breaking boundaries among film language, interactive design, physical installations and generative art.&nbsp;</p>
+        <button onClick="{{ goWorks }}" style="border:none; cursor:pointer; border-radius:8px; background:#fff; padding:12px 24px; font-size:14px; font-weight:500; color:#000; font-family:inherit; display:inline-flex; align-items:center; gap:8px; transition:transform 0.2s; animation:blurUp 0.9s ease 1.25s both;" style-hover="transform:scale(1.05);">
+          Explore Works
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </button>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== WORKS ===================== -->
+  <sc-if value="{{ isWorksPage }}" hint-placeholder-val="{{ false }}">
+    <section data-screen-label="Works" style="min-height:100vh; padding:140px clamp(24px,6vw,64px) 96px; max-width:80rem; margin:0 auto;">
+      <div style="display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:48px; animation:fadeSlideUp 0.6s ease both;">
+        <h2 class="serif" style="font-size:clamp(40px,6vw,72px); letter-spacing:-0.02em;">Selected Works</h2>
+        <span class="hide-mobile" style="color:rgba(255,255,255,0.4); font-size:14px;">2024 — 2026</span>
+      </div>
+
+      <div class="fc-grid2" style="animation:fadeSlideUp 0.7s ease 0.15s both;">
+
+        <!-- 新上传的作品永远放在网格的第一张（最新在前） -->
+        <div onClick="{{ openWork6 }}" style="cursor:pointer; border-radius:20px; overflow:hidden; background:#0c0c0c; border:1px solid rgba(255,255,255,0.08); transition:transform 0.3s ease, border-color 0.3s;" style-hover="transform:translateY(-4px); border-color:rgba(255,255,255,0.3);">
+          <div style="position:relative; aspect-ratio:4/3; background:#111;">
+            <sc-if value="{{ w6CoverIsSlot }}" hint-placeholder-val="{{ true }}">
+              <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ w6CoverId }}" shape="rect" placeholder="Drop cover — Work 06" hint-size="100%,100%" style="position:absolute; inset:0;"></x-import>
+            </sc-if>
+            <sc-if value="{{ w6CoverIsVideoEmbed }}" hint-placeholder-val="{{ false }}">
+              <iframe src="{{ w6CoverSrc }}" allow="autoplay" scrolling="no" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); height:100%; min-width:100%; aspect-ratio:16/9; border:none; background:#000; pointer-events:none;"></iframe>
+            </sc-if>
+          </div>
+          <div style="padding:20px 24px 24px; display:flex; align-items:flex-start; justify-content:space-between; gap:16px;">
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <h3 style="font-size:20px; font-weight:500; letter-spacing:-0.01em; color:#fff;">Body Nebula</h3>
+              <p style="font-size:13px; color:rgba(255,255,255,0.45);">Interactive art installation · 2026</p>
+            </div>
+            <span style="color:rgba(255,255,255,0.35); font-size:12px; letter-spacing:0.1em;">06</span>
+          </div>
+        </div>
+
+        <div onClick="{{ openWork1 }}" style="cursor:pointer; border-radius:20px; overflow:hidden; background:#0c0c0c; border:1px solid rgba(255,255,255,0.08); transition:transform 0.3s ease, border-color 0.3s;" style-hover="transform:translateY(-4px); border-color:rgba(255,255,255,0.3);">
+          <div style="position:relative; aspect-ratio:4/3; background:#111;">
+            <sc-if value="{{ w1CoverIsSlot }}" hint-placeholder-val="{{ true }}">
+              <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ w1CoverId }}" shape="rect" src="gemini_generated_image_9bpuqr9bpuqr9bpu-mrg8tjo1.jpeg" placeholder="Drop cover — Work 01" hint-size="100%,100%" style="position:absolute; inset:0;"></x-import>
+            </sc-if>
+            <sc-if value="{{ w1CoverIsVideoEmbed }}" hint-placeholder-val="{{ false }}">
+              <iframe src="{{ w1CoverSrc }}" allow="autoplay" scrolling="no" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); height:100%; min-width:100%; aspect-ratio:16/9; border:none; background:#000; pointer-events:none;"></iframe>
+            </sc-if>
+          </div>
+          <div style="padding:20px 24px 24px; display:flex; align-items:flex-start; justify-content:space-between; gap:16px;">
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <h3 style="font-size:20px; font-weight:500; letter-spacing:-0.01em; color:#fff;">Nomadic City</h3>
+              <p style="font-size:13px; color:rgba(255,255,255,0.45);">Virtual Reality Design · 2026</p>
+            </div>
+            <span style="color:rgba(255,255,255,0.35); font-size:12px; letter-spacing:0.1em;">01</span>
+          </div>
+        </div>
+
+        <div onClick="{{ openWork2 }}" style="cursor:pointer; border-radius:20px; overflow:hidden; background:#0c0c0c; border:1px solid rgba(255,255,255,0.08); transition:transform 0.3s ease, border-color 0.3s;" style-hover="transform:translateY(-4px); border-color:rgba(255,255,255,0.3);">
+          <div style="position:relative; aspect-ratio:4/3; background:#111;">
+            <sc-if value="{{ w2CoverIsSlot }}" hint-placeholder-val="{{ true }}">
+              <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ w2CoverId }}" shape="rect" placeholder="Drop cover — Work 02" hint-size="100%,100%" style="position:absolute; inset:0;"></x-import>
+            </sc-if>
+            <sc-if value="{{ w2CoverIsVideoEmbed }}" hint-placeholder-val="{{ false }}">
+              <iframe src="{{ w2CoverSrc }}" allow="autoplay" scrolling="no" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); height:100%; min-width:100%; aspect-ratio:16/9; border:none; background:#000; pointer-events:none;"></iframe>
+            </sc-if>
+          </div>
+          <div style="padding:20px 24px 24px; display:flex; align-items:flex-start; justify-content:space-between; gap:16px;">
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <h3 style="font-size:20px; font-weight:500; letter-spacing:-0.01em; color:#fff;">Touch Wind</h3>
+              <p style="font-size:13px; color:rgba(255,255,255,0.45);">Interactive Design · 2025</p>
+            </div>
+            <span style="color:rgba(255,255,255,0.35); font-size:12px; letter-spacing:0.1em;">02</span>
+          </div>
+        </div>
+
+        <div onClick="{{ openWork3 }}" style="cursor:pointer; border-radius:20px; overflow:hidden; background:#0c0c0c; border:1px solid rgba(255,255,255,0.08); transition:transform 0.3s ease, border-color 0.3s;" style-hover="transform:translateY(-4px); border-color:rgba(255,255,255,0.3);">
+          <div style="position:relative; aspect-ratio:4/3; background:#111;">
+            <sc-if value="{{ w3CoverIsSlot }}" hint-placeholder-val="{{ true }}">
+              <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ w3CoverId }}" shape="rect" placeholder="Drop cover — Work 03" hint-size="100%,100%" style="position: absolute; inset: 0; left: 0px; top: 74px; width: 555px; height: 256px"></x-import>
+            </sc-if>
+            <sc-if value="{{ w3CoverIsVideoEmbed }}" hint-placeholder-val="{{ false }}">
+              <iframe src="{{ w3CoverSrc }}" allow="autoplay" scrolling="no" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); height:100%; min-width:100%; aspect-ratio:16/9; border:none; background:#000; pointer-events:none;"></iframe>
+            </sc-if>
+          </div>
+          <div style="padding:20px 24px 24px; display:flex; align-items:flex-start; justify-content:space-between; gap:16px;">
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <h3 style="font-size:20px; font-weight:500; letter-spacing:-0.01em; color:#fff;">Es cinq dreams</h3>
+              <p style="font-size:13px; color:rgba(255,255,255,0.45);">Film · 2014</p>
+            </div>
+            <span style="color:rgba(255,255,255,0.35); font-size:12px; letter-spacing:0.1em;">03</span>
+          </div>
+        </div>
+
+        <div onClick="{{ openWork4 }}" style="cursor:pointer; border-radius:20px; overflow:hidden; background:#0c0c0c; border:1px solid rgba(255,255,255,0.08); transition:transform 0.3s ease, border-color 0.3s;" style-hover="transform:translateY(-4px); border-color:rgba(255,255,255,0.3);">
+          <div style="position:relative; aspect-ratio:4/3; background:#111;">
+            <sc-if value="{{ w4CoverIsSlot }}" hint-placeholder-val="{{ true }}">
+              <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ w4CoverId }}" shape="rect" placeholder="Drop cover — Work 04" hint-size="100%,100%" style="position: absolute; inset: 0; left: 0px; top: 65px; width: 558px; height: 304px"></x-import>
+            </sc-if>
+            <sc-if value="{{ w4CoverIsVideoEmbed }}" hint-placeholder-val="{{ false }}">
+              <iframe src="{{ w4CoverSrc }}" allow="autoplay" scrolling="no" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); height:100%; min-width:100%; aspect-ratio:16/9; border:none; background:#000; pointer-events:none;"></iframe>
+            </sc-if>
+          </div>
+          <div style="padding:20px 24px 24px; display:flex; align-items:flex-start; justify-content:space-between; gap:16px;">
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <h3 style="font-size:20px; font-weight:500; letter-spacing:-0.01em; color:#fff;">Sayram</h3>
+              <p style="font-size:13px; color:rgba(255,255,255,0.45);">Short film · Cinematic visual · 2019</p>
+            </div>
+            <span style="color:rgba(255,255,255,0.35); font-size:12px; letter-spacing:0.1em;">04</span>
+          </div>
+        </div>
+
+        <!-- 添加新作品：复制一张卡片，把编号改成 07（openWork7 / w7CoverId / 标题 / 编号），
+             新卡片放在网格最上面（最新在前），再复制一个 "Per-work text" 详情块（isWork7），
+             最后在脚本 WORKS 数组里加一行 { id: 7, ... } 即可。 -->
+        <div onClick="{{ openWork5 }}" style="cursor:pointer; border-radius:20px; overflow:hidden; background:#0c0c0c; border:1px solid rgba(255,255,255,0.08); transition:transform 0.3s ease, border-color 0.3s;" style-hover="transform:translateY(-4px); border-color:rgba(255,255,255,0.3);">
+          <div style="position:relative; aspect-ratio:4/3; background:#111;">
+            <sc-if value="{{ w5CoverIsSlot }}" hint-placeholder-val="{{ true }}">
+              <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ w5CoverId }}" shape="rect" placeholder="Drop cover — Work 05" hint-size="100%,100%" style="position:absolute; inset:0;"></x-import>
+            </sc-if>
+            <sc-if value="{{ w5CoverIsVideoEmbed }}" hint-placeholder-val="{{ false }}">
+              <iframe src="{{ w5CoverSrc }}" allow="autoplay" scrolling="no" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); height:100%; min-width:100%; aspect-ratio:16/9; border:none; background:#000; pointer-events:none;"></iframe>
+            </sc-if>
+          </div>
+          <div style="padding:20px 24px 24px; display:flex; align-items:flex-start; justify-content:space-between; gap:16px;">
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <h3 style="font-size:20px; font-weight:500; letter-spacing:-0.01em; color:#fff;">Boys &amp; Girls</h3>
+              <p style="font-size:13px; color:rgba(255,255,255,0.45);">Medium · Year</p>
+            </div>
+            <span style="color:rgba(255,255,255,0.35); font-size:12px; letter-spacing:0.1em;">05</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </sc-if>
+
+  <!-- ===================== WORK DETAIL ===================== -->
+  <sc-if value="{{ isWorkPage }}" hint-placeholder-val="{{ false }}">
+    <section data-screen-label="Work Detail" style="min-height:100vh; padding:120px clamp(24px,6vw,64px) 96px; max-width:80rem; margin:0 auto;">
+
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px;">
+        <a onClick="{{ goWorks }}" style="display:inline-flex; align-items:center; gap:8px; color:rgba(255,255,255,0.7); font-size:14px; cursor:pointer; transition:color 0.2s;" style-hover="color:#fff;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+          All Works
+        </a>
+        <div style="display:flex; align-items:center; gap:16px;">
+          <a onClick="{{ goPrevWork }}" style="color:rgba(255,255,255,0.55); font-size:14px; cursor:pointer; transition:color 0.2s;" style-hover="color:#fff;">← Prev</a>
+          <a onClick="{{ goNextWork }}" style="color:rgba(255,255,255,0.55); font-size:14px; cursor:pointer; transition:color 0.2s;" style-hover="color:#fff;">Next →</a>
+        </div>
+      </div>
+
+      <!-- Media container: image / video / 360 -->
+      <div style="position: relative; aspect-ratio: 16/9; border-radius: 24px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); background-color: #cccccc">
+        <sc-if value="{{ showPano }}" hint-placeholder-val="{{ false }}">
+          <canvas ref="{{ panoCanvasRef }}" style="position:absolute; inset:0; width:100%; height:100%; cursor:grab; touch-action:none;"></canvas>
+          <div class="liquid-glass" style="position:absolute; left:16px; bottom:16px; border-radius:9999px; padding:8px 16px; font-size:12px; color:rgba(255,255,255,0.85); pointer-events:none;">360° — drag to look around</div>
+        </sc-if>
+        <sc-if value="{{ viewerCanDeleteVideo }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ deleteViewerVideo }}" title="Delete this video" style="position:absolute; bottom:16px; right:16px; z-index:6; width:38px; height:38px; border:none; border-radius:9999px; background:rgba(0,0,0,0.55); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(6px);" style-hover="background:rgba(179,38,30,0.9);">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+          </button>
+        </sc-if>
+        <sc-if value="{{ showVideo }}" hint-placeholder-val="{{ false }}">
+          <video src="{{ currentVideoSrc }}" controls="" muted="" loop="" playsinline="" autoPlay="{{ vidAuto }}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000;"></video>
+        </sc-if>
+        <sc-if value="{{ showVideoEmbed }}" hint-placeholder-val="{{ false }}">
+          <iframe src="{{ currentVideoSrc }}" allowfullscreen="true" allow="autoplay; fullscreen" scrolling="no" style="position:absolute; inset:0; width:100%; height:100%; border:none; background:#000;"></iframe>
+        </sc-if>
+        <sc-if value="{{ showSplat }}" hint-placeholder-val="{{ false }}">
+          <canvas ref="{{ splatCanvasRef }}" style="position:absolute; inset:0; width:100%; height:100%; touch-action:none; outline:none;"></canvas>
+          <div class="liquid-glass" style="position:absolute; left:16px; bottom:16px; border-radius:9999px; padding:8px 16px; font-size:12px; color:rgba(255,255,255,0.85); pointer-events:none;">3D — drag to rotate · scroll to zoom</div>
+        </sc-if>
+        <sc-if value="{{ showSplatEmbed }}" hint-placeholder-val="{{ false }}">
+          <iframe src="{{ currentSplatSrc }}" allowfullscreen="true" allow="fullscreen; xr-spatial-tracking; accelerometer; gyroscope" style="position:absolute; inset:0; width:100%; height:100%; border:none; background:#000;"></iframe>
+        </sc-if>
+        <sc-if value="{{ showSplatEmpty }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; color:rgba(255,255,255,0.45);">
+            <div style="font-size:16px; color:rgba(255,255,255,0.7);">3D Splat viewer</div>
+            <div style="font-size:13px; text-align:center; max-width:40ch; line-height:1.6;">Upload a .spz / .splat / .ply file, then paste its path or URL in Tweaks → work1Splat</div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ showImageSrc }}" hint-placeholder-val="{{ false }}">
+          <div role="img" aria-label="Work media" style="{{ currentImageBgStyle }}"></div>
+        </sc-if>
+        <sc-if value="{{ showImageSlot }}" hint-placeholder-val="{{ false }}">
+          <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ currentImageSlotId }}" shape="rect" placeholder="Drop an image for this work" hint-size="100%,100%" style="position:absolute; inset:0;"></x-import>
+          <sc-if value="{{ viewerCanDelete }}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{ deleteViewerImage }}" title="Delete this image" style="position:absolute; bottom:16px; right:16px; z-index:5; width:38px; height:38px; border:none; border-radius:9999px; background:rgba(0,0,0,0.55); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(6px);" style-hover="background:rgba(179,38,30,0.9);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            </button>
+          </sc-if>
+        </sc-if>
+      </div>
+
+      <!-- Media type switcher -->
+      <div style="display:flex; gap:8px; margin-top:16px; flex-wrap:wrap;">
+        <sc-for list="{{ mediaChips }}" as="chip" hint-placeholder-count="2">
+          <button onClick="{{ chip.onSelect }}" style="{{ chip.style }}">{{ chip.label }}</button>
+        </sc-for>
+        <a href="{{ currentWorkLink }}" target="_blank" style="margin-left:{{ visitBtnMargin }}; border-radius:9999px; padding:8px 18px; font-size:13px; font-weight:500; background:#fff; color:#000; display:inline-flex; align-items:center; gap:6px; transition:transform 0.2s;" style-hover="transform:scale(1.05);">Visit project ↗</a>
+        <sc-if value="{{ showSoundBtn }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ toggleSound }}" title="Ambient spatial-sound loop — set the audio file in Tweaks → work1Audio" style="{{ soundBtnStyle }}" style-hover="transform:scale(1.05);">{{ soundBtnLabel }}</button>
+        </sc-if>
+      </div>
+
+      <!-- Per-work text -->
+      <sc-if value="{{ isWork1 }}" hint-placeholder-val="{{ false }}">
+        <div class="fc-detail-grid" style="margin-top:56px;">
+          <div>
+            <h1 class="serif" style="font-size:clamp(36px,5vw,64px); letter-spacing:-0.02em; margin-bottom:12px;">Nomadic City</h1>
+            <p style="font-size:14px; color:rgba(255,255,255,0.45); margin-bottom:28px;">VR Model Design and Spatial Sound · 2026</p>
+            <p style="font-size:17px; line-height:1.7; color:rgba(255,255,255,0.7); max-width:60ch;">Nomadic City imagines a settlement with no fixed ground — a drifting waterway city stitched together from salvaged rooms, cables and lantern light, built as an explorable virtual world. Generated through AI world-modeling and composed as one continuous space, the city unfolds in 360°: alleys fold into canals, interiors bleed into open night sky, and every surface carries traces of lives in transit. A spatial-sound layer — dripping water, humming generators, half-heard voices behind thin walls — anchors the drifting imagery to a bodily sense of place. Wandering the city, the visitor is asked what "home" means when a settlement, like its inhabitants, is permanently in motion between the real and the rendered.</p>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:20px; padding-top:8px;">
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Medium</div><div style="font-size:15px; color:rgba(255,255,255,0.85);">VR Model</div></div>
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Year</div><div style="font-size:15px; color:rgba(255,255,255,0.85);">2026</div></div>
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Dimensions</div><div style="font-size:15px; color:rgba(255,255,255,0.85);">Variable</div></div>
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Link</div><a href="{{ work1Link }}" target="_blank" style="font-size:15px; color:#fff; border-bottom:1px solid rgba(255,255,255,0.3);">Visit project ↗</a></div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isWork2 }}" hint-placeholder-val="{{ false }}">
+        <div class="fc-detail-grid" style="margin-top:56px;">
+          <div>
+            <h1 class="serif" style="font-size:clamp(36px,5vw,64px); letter-spacing:-0.02em; margin-bottom:12px;">Touch Wind</h1>
+            <p style="font-size:14px; color:rgba(255,255,255,0.45); margin-bottom:28px;">Interactive Art Installation · 2026</p>
+            <p style="font-size:17px; line-height:1.7; color:rgba(255,255,255,0.7); max-width:60ch;">Wind cannot be seen; only what it touches can. Touch Wind gives the same wind four different materials to speak through: feather, wave, grass and fire. The visitor's hand is the wind. Movement raises a current that the material answers in its own temperament, and a pinch of the fingers releases a gust: feathers scatter and settle, a swell blooms and breaks into foam, grass bows and springs back, and flames leap into a shower of sparks. Each material also carries its own synthesised voice, from a fluttering breath and evening crickets to a breathing tide and the low roar of fire, rising with the gesture and settling into the calm.<br></p>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:20px; padding-top:8px;">
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Medium</div><div style="font-size:15px; color:rgba(255,255,255,0.85);">3D point cloud · Generative digital imagery</div></div>
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Year</div><div style="font-size:15px; color:rgba(255,255,255,0.85);">2026</div></div>
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Duration</div><div style="font-size:15px; color:rgba(255,255,255,0.85);">00:00</div></div>
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Link</div><a href="{{ work2Link }}" target="_blank" style="font-size:15px; color:#fff; border-bottom:1px solid rgba(255,255,255,0.3);">Visit project ↗</a></div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isWork3 }}" hint-placeholder-val="{{ false }}">
+        <div class="fc-detail-grid" style="margin-top:56px;">
+          <div>
+            <h1 class="serif" style="font-size:clamp(36px,5vw,64px); letter-spacing:-0.02em; margin-bottom:12px;">Es cinq dreams</h1>
+            <p style="font-size:14px; color:rgba(255,255,255,0.45); margin-bottom:28px;">Spatial video installation · 2025</p>
+            <p style="font-size:17px; line-height:1.7; color:rgba(255,255,255,0.7); max-width:60ch;">Five Dreams is a collaborative omnibus film jointly created by five directors, structured around five standalone narrative segments. The footage displayed here serves as one excerpt cut from the full work.</p>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:20px; padding-top:8px;">
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Medium</div><div style="font-size:15px; color:rgba(255,255,255,0.85);">Short Film</div></div>
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Year</div><div style="font-size:15px; color:rgba(255,255,255,0.85);">2017</div></div>
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Dimensions</div><div style="font-size:15px; color:rgba(255,255,255,0.85);">Variable</div></div>
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Link</div><a href="{{ work3Link }}" target="_blank" style="font-size:15px; color:#fff; border-bottom:1px solid rgba(255,255,255,0.3);">Visit project ↗</a></div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isWork4 }}" hint-placeholder-val="{{ false }}">
+        <div class="fc-detail-grid" style="margin-top:56px;">
+          <div>
+            <h1 class="serif" style="font-size:clamp(36px,5vw,64px); letter-spacing:-0.02em; margin-bottom:12px;">Sayram</h1>
+            <p style="font-size:14px; color:rgba(255,255,255,0.45); margin-bottom:28px;">Short film · Cinematic visual · 2024</p>
+            <p style="font-size:17px; line-height:1.7; color:rgba(255,255,255,0.7); max-width:60ch;">Sayram is a short film documenting a road trip I took with my father before his passing. One single road, one car, a 12-minute runtime void of all dialogue between father and son. Inside the vehicle, the two exist almost like unfamiliar strangers, bound only by shared silence and quiet introspection.  Rejecting a rigid linear narrative structure, the piece is constructed from fragmented cinematic shots. I pair these disjointed frames with subtle ambient soundscapes through restrained, unadorned visual language, gently guiding audiences to perceive the understated emotional shifts within the father-son bond. Ultimately, the work captures the raw, unfiltered melancholy of this solitary journey.</p>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:20px; padding-top:8px;">
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Medium</div><div style="font-size:15px; color:rgba(255,255,255,0.85);">Short film · Screenwriting · Visual design</div></div>
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Year</div><div style="font-size:15px; color:rgba(255,255,255,0.85);">2024</div></div>
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Duration</div><div style="font-size:15px; color:rgba(255,255,255,0.85);">11:52</div></div>
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Link</div><a href="{{ work4Link }}" target="_blank" style="font-size:15px; color:#fff; border-bottom:1px solid rgba(255,255,255,0.3);">Visit project ↗</a></div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isWork5 }}" hint-placeholder-val="{{ false }}">
+        <div class="fc-detail-grid" style="margin-top:56px;">
+          <div>
+            <h1 class="serif" style="font-size:clamp(36px,5vw,64px); letter-spacing:-0.02em; margin-bottom:12px;">Boys &amp; Girls</h1>
+            <p style="font-size:14px; color:rgba(255,255,255,0.45); margin-bottom:28px;">Medium · Year</p>
+            <p style="font-size:17px; line-height:1.7; color:rgba(255,255,255,0.7); max-width:60ch;">Feature film cut</p>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:20px; padding-top:8px;">
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Medium</div><div style="font-size:15px; color:rgba(255,255,255,0.85);">—</div></div>
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Year</div><div style="font-size:15px; color:rgba(255,255,255,0.85);">—</div></div>
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Link</div><a href="{{ work5Link }}" target="_blank" style="font-size:15px; color:#fff; border-bottom:1px solid rgba(255,255,255,0.3);">Visit project ↗</a></div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isWork6 }}" hint-placeholder-val="{{ false }}">
+        <div class="fc-detail-grid" style="margin-top:56px;">
+          <div>
+            <h1 class="serif" style="font-size:clamp(36px,5vw,64px); letter-spacing:-0.02em; margin-bottom:12px;">Body Nebula</h1>
+            <p style="font-size:14px; color:rgba(255,255,255,0.45); margin-bottom:28px;">Interactive art installation · 2026</p>
+            <p style="font-size:17px; line-height:1.7; color:rgba(255,255,255,0.7); max-width:60ch;">Body Nebula is a real-time interactive new-media art installation that transforms human bodily movement into ethereal particle aesthetics.  By utilizing real-time human pose tracking, the work captures the subtle gestures, speed, and rhythm of the human body. Every motion of the head, hands, and limbs generates floating cloud-like particle clusters that bloom, spread, and slowly dissipate in space.  The installation features two switchable visual systems: a cool cyan-blue ethereal atmosphere and a warm orange-pink emotional tone, allowing the visual language to adapt dynamically to the exhibition environment.  Supporting dual-layer fusion between real human silhouette and abstract particle field, the work creates an ambiguous boundary between reality and virtuality. The human body becomes the brush, and space becomes the canvas.  Through floating, blending, and fading particle movements, Body Nebula visualizes invisible bodily energy, presenting the subtle connection between human emotion, physical rhythm, and digital cosmos.</p>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:20px; padding-top:8px;">
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Medium</div><div style="font-size:15px; color:rgba(255,255,255,0.85);">—</div></div>
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Year</div><div style="font-size:15px; color:rgba(255,255,255,0.85);">—</div></div>
+            <div><div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:4px;">Link</div><a href="{{ work6Link }}" target="_blank" style="font-size:15px; color:#fff; border-bottom:1px solid rgba(255,255,255,0.3);">Visit project ↗</a></div>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- Gallery: 9-grid, images + videos, click to enlarge -->
+      <div style="margin-top:48px;">
+        <div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:16px;">Gallery</div>
+        <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:12px;">
+          <sc-for list="{{ galleryCells }}" as="cell" hint-placeholder-count="6">
+            <div style="position:relative; aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#0c0c0c; border:1px solid rgba(255,255,255,0.08);">
+              <sc-if value="{{ cell.isSlot }}" hint-placeholder-val="{{ true }}">
+                <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ cell.slotId }}" shape="rect" src="{{ cell.prefill }}" placeholder="{{ cell.ph }}" hint-size="100%,100%" style="position:absolute; inset:0;"></x-import>
+              </sc-if>
+              <sc-if value="{{ cell.isVideoFile }}" hint-placeholder-val="{{ false }}">
+                <video src="{{ cell.src }}" muted="" loop="" playsinline="" autoPlay="{{ vidAuto }}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000;"></video>
+              </sc-if>
+              <sc-if value="{{ cell.isVideoEmbed }}" hint-placeholder-val="{{ false }}">
+                <iframe src="{{ cell.src }}" allowfullscreen="true" allow="autoplay; fullscreen" scrolling="no" style="position:absolute; inset:0; width:100%; height:100%; border:none; background:#000;"></iframe>
+              </sc-if>
+              <button onClick="{{ cell.open }}" title="View large" style="position:absolute; top:10px; right:10px; z-index:5; width:34px; height:34px; border:none; border-radius:9999px; background:rgba(0,0,0,0.55); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(6px);" style-hover="background:rgba(0,0,0,0.85);">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+              </button>
+              <sc-if value="{{ cell.canDelete }}" hint-placeholder-val="{{ false }}">
+                <button onClick="{{ cell.del }}" title="Delete this image" style="position:absolute; top:10px; right:52px; z-index:5; width:34px; height:34px; border:none; border-radius:9999px; background:rgba(0,0,0,0.55); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(6px);" style-hover="background:rgba(179,38,30,0.9);">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                </button>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="margin-top:72px; padding-top:32px; border-top:1px solid rgba(255,255,255,0.1); display:flex; justify-content:flex-end;">
+        <a onClick="{{ goNextWork }}" style="display:inline-flex; align-items:center; gap:10px; font-size:16px; color:rgba(255,255,255,0.8); cursor:pointer; transition:color 0.2s;" style-hover="color:#fff;">
+          Next: {{ nextTitle }}
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </a>
+      </div>
+    </section>
+  </sc-if>
+
+  <!-- ===================== ABOUT ===================== -->
+  <sc-if value="{{ isAboutPage }}" hint-placeholder-val="{{ false }}">
+    <section data-screen-label="About" style="min-height:100vh; padding:140px clamp(24px,6vw,64px) 96px; max-width:80rem; margin:0 auto;">
+      <div style="font-size:12px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.4); margin-bottom:24px; animation:fadeSlideUp 0.6s ease both;">About</div>
+      
+
+      <h2 class="serif" style="font-size:clamp(32px,4.5vw,56px); letter-spacing:-0.02em; line-height:1.15; max-width:20ch; margin-bottom:72px; animation:fadeSlideUp 0.7s ease 0.1s both;">TIANREN LIU<br></h2><div class="fc-about-grid" style="animation:fadeSlideUp 0.7s ease 0.2s both;">
+        <div>
+          <div style="position:relative; aspect-ratio:3/4; border-radius:20px; overflow:hidden; background:#0c0c0c; border:1px solid rgba(255,255,255,0.08);">
+            <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="about-portrait" shape="rect" placeholder="Drop portrait / studio photo" hint-size="100%,100%" style="position:absolute; inset:0;"><img src="./img_1506-mrgg8vr5.jpg" alt="img_1506" style="max-width: 100%; height: auto; display: block; object-fit: cover"></x-import>
+          </div>
+          <p style="font-size:13px; color:rgba(255,255,255,0.4); margin-top:12px;">Artist portrait</p>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:40px;">
+          <div style="padding-bottom:40px; border-bottom:1px solid rgba(255,255,255,0.1);">
+            <div class="fc-cv-grid">
+              <div>
+                <div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:20px;">Education</div>
+                <div style="display:flex; flex-direction:column; gap:16px;">
+                  <div style="display:flex; justify-content:space-between; gap:16px;"><span style="font-size:15px; color:rgba(255,255,255,0.85);">PhD — University of Nottingham, United Kingdom</span><span style="font-size:14px; color:rgba(255,255,255,0.4); white-space:nowrap;">2022–2026</span></div>
+                  <div style="display:flex; justify-content:space-between; gap:16px;"><span style="font-size:15px; color:rgba(255,255,255,0.85);">MFA — University of Windsor, Canada</span><span style="font-size:14px; color:rgba(255,255,255,0.4); white-space:nowrap;">2017–2019</span></div>
+                  <div style="display:flex; justify-content:space-between; gap:16px;"><span style="font-size:15px; color:rgba(255,255,255,0.85);">BA — Hebei Institute of Communication, China</span><span style="font-size:14px; color:rgba(255,255,255,0.4); white-space:nowrap;">2010–2014</span></div>
+                </div>
+                <div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin:40px 0 20px;">Focus</div>
+                <p style="font-size:15px; line-height:1.9; color:rgba(255,255,255,0.6);">Virtual Reality · Spatial sound · Point cloud · Particle systems · Generative imagery · Real-time interaction · Spatial installation · Film production</p>
+              </div>
+              <div>
+                <div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:20px;">Selected Exhibitions &amp; Screenings</div>
+                <div style="display:flex; flex-direction:column; gap:16px;">
+                  <div style="display:flex; justify-content:space-between; gap:16px;"><span style="font-size:15px; color:rgba(255,255,255,0.85);">New era film festival — Beijing, China</span><span style="font-size:14px; color:rgba(255,255,255,0.4); white-space:nowrap;">2021</span></div>
+                  <div style="display:flex; justify-content:space-between; gap:16px;"><span style="font-size:15px; color:rgba(255,255,255,0.85);">Ningbo film festival — Ningbo, China</span><span style="font-size:14px; color:rgba(255,255,255,0.4); white-space:nowrap;">2023</span></div>
+                  <div style="display:flex; justify-content:space-between; gap:16px;"><span style="font-size:15px; color:rgba(255,255,255,0.85);">The 9th Tech-ex Cup university student computer design— Beijing, China</span><span style="font-size:14px; color:rgba(255,255,255,0.4); white-space:nowrap;">2014</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.35); margin-bottom:12px;">ARTIST STATEMENT</div>
+            <p style="font-size:16px; line-height:1.75; color:rgba(255,255,255,0.75);">As a doctoral researcher and interdisciplinary media artist, the creator centers his academic research and art practice around the core motif of Ambiguous Vision, focusing on systematic research and physical creation of digital media and spatial interactive art. He integrates academic research methodologies into spatial works, adopting 3D point clouds, dynamic particle systems and real-time programmed interaction as his primary visual vocabulary. He deconstructs and reconstructs physical objects through digital computation: fragmented point clouds dissolve rigid outlines of matter, while flowing particles weave hazy spaces blending reality and virtuality, constantly blurring the perceptual threshold between digital imagery and tangible reality. His portfolio mainly consists of immersive interactive installations, panoramic digital footage and generative art. He rejects explicit, definitive visual narratives. Audiences are not mere passive viewers but central participants within the space; their physical movements trigger real-time transformations of point clouds and particles, allowing them to directly experience the ambiguous interpenetration of reality and illusion. He conducts systematic research at the intersection of art and computational technology. Using digital mediums to craft ambiguous, indeterminate visual experiences, he persistently explores a core research question: Are the landscapes human beings perceive objective reality, or virtual illusions co-constructed by human senses and algorithms?</p>
+          </div>
+          <div>
+            
+            
+          </div>
+          
+          
+          
+        </div>
+      </div>
+    </section>
+  </sc-if>
+
+  <!-- ===================== REACH US ===================== -->
+  <sc-if value="{{ isContactPage }}" hint-placeholder-val="{{ false }}">
+    <section data-screen-label="Reach Us" style="min-height:100vh; padding:140px clamp(24px,6vw,64px) 96px; max-width:80rem; margin:0 auto; display:flex; flex-direction:column; justify-content:center;">
+      <div style="font-size:12px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.4); margin-bottom:24px; animation:fadeSlideUp 0.6s ease both;">Reach Us</div>
+      <h2 class="serif" style="font-size:clamp(40px,6vw,80px); letter-spacing:-0.02em; line-height:1.1; margin-bottom:32px; animation:fadeSlideUp 0.7s ease 0.1s both;">Let's build something <em style="font-style:italic; color:rgba(255,255,255,0.6);">ambiguous</em>.</h2>
+      <p style="font-size:17px; line-height:1.7; color:rgba(255,255,255,0.6); max-width:48ch; margin-bottom:40px; animation:fadeSlideUp 0.7s ease 0.2s both;">For commissions, exhibitions, screenings and collaborations.</p>
+      <a href="mailto:hello@ambiguousvision.art" style="font-size:clamp(20px,2.5vw,28px); color:#fff; border-bottom:1px solid rgba(255,255,255,0.3); align-self:flex-start; margin-bottom:48px; animation:fadeSlideUp 0.7s ease 0.3s both;" style-hover="border-color:#fff;">drhysentan@gmail.com</a>
+      <div style="display:flex; gap:16px; animation:fadeSlideUp 0.7s ease 0.4s both;">
+        <a href="#" class="liquid-glass" style="border-radius:9999px; padding:14px 24px; font-size:14px; color:rgba(255,255,255,0.85); transition:background 0.2s;" style-hover="background:rgba(255,255,255,0.08);">Instagram</a>
+        <a href="#" class="liquid-glass" style="border-radius:9999px; padding:14px 24px; font-size:14px; color:rgba(255,255,255,0.85); transition:background 0.2s;" style-hover="background:rgba(255,255,255,0.08);">Vimeo</a>
+        <a href="#" class="liquid-glass" style="border-radius:9999px; padding:14px 24px; font-size:14px; color:rgba(255,255,255,0.85); transition:background 0.2s;" style-hover="background:rgba(255,255,255,0.08);">Bilibili</a>
+      </div>
+    </section>
+  </sc-if>
+
+  <!-- ===================== FOOTER ===================== -->
+  <sc-if value="{{ showFooter }}" hint-placeholder-val="{{ false }}">
+    <footer style="border-top:1px solid rgba(255,255,255,0.08); padding:32px clamp(24px,6vw,64px); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;">
+      <span style="font-size:13px; color:rgba(255,255,255,0.4);">© 2026 AmbiguousVision</span>
+      <div style="display:flex; gap:24px;">
+        <a onClick="{{ goWorks }}" style="font-size:13px; color:rgba(255,255,255,0.5); cursor:pointer;" style-hover="color:#fff;">Works</a>
+        <a onClick="{{ goAbout }}" style="font-size:13px; color:rgba(255,255,255,0.5); cursor:pointer;" style-hover="color:#fff;">About</a>
+        <a onClick="{{ goContact }}" style="font-size:13px; color:rgba(255,255,255,0.5); cursor:pointer;" style-hover="color:#fff;">Reach Us</a>
+      </div>
+    </footer>
+  </sc-if>
+
+  <!-- Lightbox -->
+  <sc-if value="{{ lightboxOpen }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeLightbox }}" style="position:fixed; inset:0; z-index:100; background:rgba(0,0,0,0.93); display:flex; align-items:center; justify-content:center; padding:32px; cursor:zoom-out;">
+      <div onClick="{{ stopClick }}" style="position:relative; width:min(1200px, 94vw); height:min(760px, 82vh); cursor:default;">
+        <sc-if value="{{ lightboxIsSlot }}" hint-placeholder-val="{{ false }}">
+          <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ lightboxSlotId }}" shape="rect" fit="contain" hint-size="100%,100%" style="position:absolute; inset:0;"></x-import>
+        </sc-if>
+        <sc-if value="{{ lightboxIsVideoFile }}" hint-placeholder-val="{{ false }}">
+          <video src="{{ lightboxSrc }}" controls="" muted="" loop="" playsinline="" autoPlay="{{ vidAuto }}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000;"></video>
+        </sc-if>
+        <sc-if value="{{ lightboxIsVideoEmbed }}" hint-placeholder-val="{{ false }}">
+          <iframe src="{{ lightboxSrc }}" allowfullscreen="true" allow="autoplay; fullscreen" style="position:absolute; inset:0; width:100%; height:100%; border:none; background:#000;"></iframe>
+        </sc-if>
+      </div>
+      <button onClick="{{ closeLightbox }}" style="position:absolute; top:24px; right:24px; width:44px; height:44px; border:none; border-radius:9999px; background:rgba(255,255,255,0.1); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center;" style-hover="background:rgba(255,255,255,0.2);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;panoAutoRotate&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Media&quot;},&quot;autoplayVideos&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Media&quot;},&quot;work1Audio&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;ambient.wav&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Media&quot;},&quot;work1Video&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;https://vimeo.com/1209098504?share=copy&amp;fl=sv&amp;fe=ci&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Video Links&quot;},&quot;work2Video&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;https://vimeo.com/1209268150?share=copy&amp;fl=sv&amp;fe=ci&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Video Links&quot;},&quot;work3Video&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Video Links&quot;},&quot;work4Video&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Video Links&quot;},&quot;work1Link&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;https://marble.worldlabs.ai/project/6f621119-6f06-4480-b166-e21d2c1c5c0e&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Project Links&quot;},&quot;work2Link&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;https://boxingtan.github.io/touchwind/&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Project Links&quot;},&quot;work3Link&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;https://www.xinpianchang.com/a10511642?from=webShare&amp;channel=copyLink&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Project Links&quot;},&quot;work4Link&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;https://www.xinpianchang.com/a11257025?channel=copyLink&amp;from=webShare&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Project Links&quot;},&quot;work5Link&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;https://www.xinpianchang.com/a10786505?channel=copyLink&amp;from=webShare&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Project Links&quot;},&quot;work6Link&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Project Links&quot;},&quot;work1GalleryVideos&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;https://vimeo.com/1209107637?share=copy&amp;fl=sv&amp;fe=ci&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Gallery Videos (逗号分隔多个链接)&quot;},&quot;work2GalleryVideos&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Gallery Videos (逗号分隔多个链接)&quot;},&quot;work3GalleryVideos&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Gallery Videos (逗号分隔多个链接)&quot;},&quot;work4GalleryVideos&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Gallery Videos (逗号分隔多个链接)&quot;},&quot;work5GalleryVideos&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Gallery Videos (逗号分隔多个链接)&quot;},&quot;work6GalleryVideos&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;https://vimeo.com/1209253873?share=copy&amp;fl=sv&amp;fe=ci，https://vimeo.com/1209266177?share=copy&amp;fl=sv&amp;fe=ci&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Gallery Videos (逗号分隔多个链接)&quot;}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.rootRef = React.createRef();
+    this.jellyCanvasRef = React.createRef();
+    this.heroVideoRef = React.createRef();
+    this.panoCanvasRef = React.createRef();
+    this.splatCanvasRef = React.createRef();
+    this.state = { open: false, page: "home", workId: 1, mediaIndex: 0, lightbox: null, soundOn: false };
+    this.WORKS = [
+      { id: 1, title: "Selected Work 01", media: [
+        { type: "360", src: "epic_digital_painting_equirectangular-pn-mrg72g9e.png" },
+        { type: "video", prop: "work1Video", src: "https://player.vimeo.com/video/1209098504?badge=0&autopause=0&player_id=0&app_id=58479&autoplay=1&muted=1&loop=1" },
+        { type: "image", slot: "w1-media" },
+      ]},
+      { id: 2, title: "Selected Work 02", media: [
+        { type: "image", slot: "w2-media" },
+        { type: "video", prop: "work2Video", src: "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260402_054547_9875cfc5-155a-4229-8ec8-b7ba7125cbf8.mp4" },
+      ]},
+      { id: 3, title: "Selected Work 03", media: [
+        { type: "image", slot: "w3-media" },
+        { type: "video", prop: "work3Video", src: "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260314_131748_f2ca2a28-fed7-44c8-b9a9-bd9acdd5ec31.mp4" },
+      ]},
+      { id: 4, title: "Selected Work 04", media: [
+        { type: "image", slot: "w4-media" },
+        { type: "video", prop: "work4Video", src: "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260324_151826_c7218672-6e92-402c-9e45-f1e0f454bdc4.mp4" },
+      ]},
+      // 添加新作品：在这里加一行 { id: 7, title: "...", media: [{ type: "image", slot: "w7-media" }] }
+      { id: 5, title: "Boys & Girls", media: [
+        { type: "image", slot: "w5-media" },
+      ]},
+      { id: 6, title: "Body Nebula", media: [
+        { type: "image", slot: "w6-media" },
+      ]},
+    ];
+  }
+
+  refreshSlotState() {
+    // Sharded sidecars: one .image-slots-<group>.state.json per work (see
+    // image-slot.js) + the legacy combined file as lowest-priority fallback.
+    const groups = this.WORKS.map((wk) => "w" + wk.id).concat(["about"]);
+    const files = ["image-slots.state.json"].concat(groups.map((g) => "image-slots-" + g + ".state.json"));
+    Promise.all(files.map((f) =>
+      fetch(f, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    ))
+      .then((parts) => {
+        const m = {};
+        parts.forEach((p) => { if (p && typeof p === "object") Object.assign(m, p); });
+        this._slots = m;
+        this.forceUpdate();
+      })
+      .catch(() => {});
+  }
+  slotFilled(id) {
+    const v = this._slots && this._slots[id];
+    if (!v) return false;
+    const u = typeof v === "string" ? v : v.u;
+    return /^data:image\//i.test(u || "");
+  }
+  // Card thumbnail: use the media viewer's image slot if filled,
+  // otherwise the first filled gallery slot (falls back to gallery-1 placeholder).
+  coverId(n) {
+    if (this.slotFilledLive("w" + n + "-media")) return "w" + n + "-media";
+    for (let i = 1; i <= 6; i++) {
+      if (this.slotFilledLive("w" + n + "-gallery-" + i)) return "w" + n + "-gallery-" + i;
+    }
+    return "w" + n + "-gallery-1";
+  }
+  // Live fill check: the sidecar fetch can lag behind a fresh drop, but a
+  // filled <image-slot> in the DOM flips its data-filled attribute instantly.
+  slotFilledLive(id) {
+    if (!id) return false;
+    try {
+      const el = document.querySelector('image-slot[id="' + id + '"]');
+      if (el && el.hasAttribute("data-filled")) return true;
+    } catch (e) {}
+    return this.slotFilled(id);
+  }
+  // Media viewer fallback: when the work's own image slot is empty, show the
+  // first gallery item instead — a gallery video link or a filled image slot,
+  // in gallery order.
+  viewerFallback(w, gvids) {
+    for (let i = 0; i < 6; i++) {
+      if (gvids[i]) return { type: "video", src: gvids[i] };
+      const g = "w" + w.id + "-gallery-" + (i + 1);
+      if (this.slotFilledLive(g)) return { type: "image", slot: g };
+    }
+    return null;
+  }
+  // ---- Hidden (user-deleted) video links, persisted to a sidecar file ----
+  isHiddenVid(src) {
+    return !!(src && this._hiddenVids && this._hiddenVids.indexOf(src) >= 0);
+  }
+  hideVid(src) {
+    if (!src) return;
+    this._hiddenVids = (this._hiddenVids || []).concat([src]);
+    const w = window.omelette && window.omelette.writeFile;
+    if (w) { try { Promise.resolve(w("hidden-videos.state.json", JSON.stringify(this._hiddenVids))).catch(() => {}); } catch (e) {} }
+    this.forceUpdate();
+  }
+  loadHiddenVids() {
+    fetch("hidden-videos.state.json", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (Array.isArray(j)) { this._hiddenVids = j; this.forceUpdate(); } })
+      .catch(() => {});
+  }
+  galleryVids(id) {
+    // Multiple video links, separated by comma (ASCII or full-width), semicolon, or newline.
+    return ("" + (this.props["work" + id + "GalleryVideos"] || "")).split(/[,，;；\n]+/).map((x) => x.trim()).filter(Boolean).map((x) => this.normVid(x));
+  }
+  // Card thumbnail mirrors the media viewer's first content:
+  // media slot image > first gallery item (video or image) > empty slot.
+  coverMedia(wk) {
+    // Priority 1: a video (the work's own media videos, then gallery video
+    // links) — if the media viewer has a video, the thumbnail plays it.
+    const vids = wk.media.filter((m) => m.type === "video").map((m) => this.mediaSrc(m)).filter(Boolean).concat(this.galleryVids(wk.id)).filter((v) => !this.isHiddenVid(v));
+    for (let i = 0; i < vids.length; i++) {
+      if (this.isEmbedSrc(vids[i])) {
+        let src = vids[i];
+        // Chrome-less, autoplaying, cover-cropped preview for Vimeo thumbnails.
+        if (/player\.vimeo\.com/i.test(src) && src.indexOf("background=") < 0) {
+          src += (src.indexOf("?") >= 0 ? "&" : "?") + "background=1";
+        }
+        return { isSlot: false, embed: true, src: src };
+      }
+    }
+    // Priority 2: the media viewer's image slot, then gallery images.
+    const main = "w" + wk.id + "-media";
+    if (this.slotFilledLive(main)) return { isSlot: true, id: main };
+    const gvids = this.galleryVids(wk.id);
+    for (let i = 0; i < 6; i++) {
+      if (gvids[i]) continue;
+      const g = "w" + wk.id + "-gallery-" + (i + 1);
+      if (this.slotFilledLive(g)) return { isSlot: true, id: g };
+    }
+    return { isSlot: true, id: main };
+  }
+  currentWork() {
+    return this.WORKS.find((w) => w.id === this.state.workId) || this.WORKS[0];
+  }
+  isSplatFile(src) {
+    return /\.(spz|splat|ply|ksplat)(\?|#|$)/i.test(src || "");
+  }
+  isEmbedSrc(src) {
+    return /player\.bilibili\.com|bilibili\.com\/player|player\.vimeo\.com|youtube\.com\/embed|youtu\.be/i.test(src || "");
+  }
+  normVid(src) {
+    const vm = /^https?:\/\/(?:www\.)?vimeo\.com\/(\d+)/.exec(src || "");
+    if (vm) return "https://player.vimeo.com/video/" + vm[1] + "?autoplay=1&muted=1&loop=1";
+    return src || "";
+  }
+  mediaSrc(m) {
+    const src = (m && m.prop && this.props[m.prop]) ? this.props[m.prop] : (m ? m.src : "");
+    return this.normVid(src);
+  }
+  currentMedia() {
+    const w = this.currentWork();
+    return w.media[this.state.mediaIndex] || w.media[0];
+  }
+
+  navigate(page, workId) {
+    if (page === "works" || page === "work") this.refreshSlotState();
+    this.setState({ page, workId: workId !== undefined ? workId : this.state.workId, mediaIndex: 0, open: false, lightbox: null });
+    const h = page === "work" ? "work-" + workId : page;
+    try { history.replaceState(null, "", "#" + h); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+
+  parseHash() {
+    const h = (location.hash || "").replace("#", "");
+    if (h === "works" || h === "about" || h === "contact" || h === "home") {
+      if (this.state.page !== (h === "home" ? "home" : h)) this.setState({ page: h === "home" ? "home" : h, open: false });
+    } else if (h.indexOf("work-") === 0) {
+      const id = parseInt(h.slice(5), 10);
+      if (id && (this.state.page !== "work" || this.state.workId !== id)) this.setState({ page: "work", workId: id, mediaIndex: 0, open: false });
+    }
+  }
+
+  navStyle(active) {
+    return "font-size:14px; cursor:pointer; transition:color 0.2s; color:" + (active ? "#fff" : "rgba(255,255,255,0.55)") + ";";
+  }
+  chipStyle(active) {
+    return "border:none; cursor:pointer; font-family:inherit; border-radius:9999px; padding:8px 18px; font-size:13px; font-weight:500; transition:all 0.2s;" + (active ? "background:#fff; color:#000;" : "background:rgba(255,255,255,0.08); color:rgba(255,255,255,0.75);");
+  }
+
+  renderVals() {
+    const s = this.state;
+    const w = this.currentWork();
+    const cm = this.currentMedia();
+    const idx = this.WORKS.indexOf(w);
+    const prevW = this.WORKS[(idx - 1 + this.WORKS.length) % this.WORKS.length];
+    const nextW = this.WORKS[(idx + 1) % this.WORKS.length];
+    const isWork = s.page === "work";
+    // Gallery: the work's own media videos first, then gallery video links,
+    // then the six image slots — nothing gets displaced by adding a video.
+    const gvids = w.media.filter((m) => m.type === "video").map((m) => this.mediaSrc(m)).filter(Boolean).concat(this.galleryVids(w.id)).filter((v) => !this.isHiddenVid(v));
+    const galleryCells = [];
+    gvids.forEach((v) => {
+      const emb = this.isEmbedSrc(v);
+      galleryCells.push({
+        isSlot: false, isVideoFile: !emb, isVideoEmbed: emb, src: v,
+        open: () => this.setState({ lightbox: { type: emb ? "embed" : "video", src: v } }),
+        canDelete: true,
+        del: (e) => { e.stopPropagation(); this.hideVid(v); },
+      });
+    });
+    for (let i = 0; i < 6; i++) {
+      const slotId = "w" + w.id + "-gallery-" + (i + 1);
+      galleryCells.push({
+        isSlot: true, isVideoFile: false, isVideoEmbed: false, slotId: slotId,
+        ph: "Drop image " + (i + 1),
+        prefill: (w.id === 1 && i === 0) ? "gemini_generated_image_9bpuqr9bpuqr9bpu-mrg8tjo1.jpeg" : "",
+        open: () => this.setState({ lightbox: { type: "slot", id: slotId } }),
+        canDelete: this.slotFilled(slotId),
+        del: (e) => {
+          e.stopPropagation();
+          if (window.imageSlotClear) window.imageSlotClear(slotId);
+          setTimeout(() => this.refreshSlotState(), 300);
+        },
+      });
+    }
+    // Effective viewer media: fall back to the first gallery item when the
+    // work's own image slot is empty.
+    let vm = cm;
+    if (isWork && cm.type === "image" && !cm.src && !this.slotFilledLive(cm.slot || ("w" + w.id + "-media"))) {
+      vm = this.viewerFallback(w, gvids) || cm;
+    }
+    // A deleted (hidden) video falls back to the work's image slot.
+    if (isWork && cm.type === "video" && this.isHiddenVid(this.mediaSrc(cm))) {
+      vm = this.viewerFallback(w, gvids) || { type: "image", slot: "w" + w.id + "-media" };
+    }
+    const viewerSlotId = (vm.type === "image" && vm.slot) ? vm.slot : ("w" + w.id + "-media-" + s.mediaIndex);
+    const iconBase = "position:absolute; display:flex; transition:all 0.3s ease;";
+    // Per-work holes (openWorkN / isWorkN / wNCoverId / workNLink) are generated
+    // for every entry of this.WORKS — adding a work needs no changes here.
+    const dyn = {};
+    this.WORKS.forEach((wk) => {
+      dyn["openWork" + wk.id] = () => this.navigate("work", wk.id);
+      dyn["isWork" + wk.id] = isWork && w.id === wk.id;
+      const cov = this.coverMedia(wk);
+      dyn["w" + wk.id + "CoverId"] = cov.isSlot ? cov.id : "";
+      dyn["w" + wk.id + "CoverIsSlot"] = !!cov.isSlot;
+      dyn["w" + wk.id + "CoverIsVideoEmbed"] = !cov.isSlot && !!cov.embed;
+      dyn["w" + wk.id + "CoverSrc"] = cov.src || "";
+      dyn["work" + wk.id + "Link"] = this.props["work" + wk.id + "Link"] || "#";
+    });
+    return Object.assign({
+      rootRef: this.rootRef,
+      heroVideoRef: this.heroVideoRef,
+      panoCanvasRef: this.panoCanvasRef,
+      goHome: () => this.navigate("home"),
+      goWorks: () => this.navigate("works"),
+      goAbout: () => this.navigate("about"),
+      goContact: () => this.navigate("contact"),
+      toggleMenu: () => this.setState((p) => ({ open: !p.open })),
+      navHome: this.navStyle(s.page === "home"),
+      navWorks: this.navStyle(s.page === "works" || isWork),
+      navAbout: this.navStyle(s.page === "about"),
+      navContact: this.navStyle(s.page === "contact"),
+      menuIconStyle: iconBase + (s.open ? "opacity:0; transform:rotate(90deg) scale(0.5);" : "opacity:1; transform:rotate(0deg) scale(1);"),
+      closeIconStyle: iconBase + (s.open ? "opacity:1; transform:rotate(0deg) scale(1);" : "opacity:0; transform:rotate(-90deg) scale(0.5);"),
+      mobileMenuStyle: "position:fixed; left:0; right:0; top:0; z-index:65; overflow:hidden; background:rgba(0,0,0,0.98); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); transition:height 0.5s cubic-bezier(0.16,1,0.3,1), opacity 0.5s cubic-bezier(0.16,1,0.3,1);" + (s.open ? "height:100vh; opacity:1;" : "height:0; opacity:0; pointer-events:none;"),
+      mobileMenuInnerStyle: "display:flex; height:100vh; flex-direction:column; justify-content:center; padding:0 32px; transition:opacity 0.5s ease 0.1s, transform 0.5s cubic-bezier(0.16,1,0.3,1) 0.1s;" + (s.open ? "opacity:1; transform:translateY(0);" : "opacity:0; transform:translateY(32px);"),
+      homeDisplay: s.page === "home" ? "flex" : "none",
+      isWorksPage: s.page === "works",
+      isAboutPage: s.page === "about",
+      isContactPage: s.page === "contact",
+      isWorkPage: isWork,
+      showFooter: s.page !== "home",
+      w1CoverId: this.coverId(1),
+      w2CoverId: this.coverId(2),
+      w3CoverId: this.coverId(3),
+      w4CoverId: this.coverId(4),
+      openWork1: () => this.navigate("work", 1),
+      openWork2: () => this.navigate("work", 2),
+      openWork3: () => this.navigate("work", 3),
+      openWork4: () => this.navigate("work", 4),
+      isWork1: isWork && w.id === 1,
+      isWork2: isWork && w.id === 2,
+      isWork3: isWork && w.id === 3,
+      isWork4: isWork && w.id === 4,
+      showPano: isWork && vm.type === "360",
+      showVideo: isWork && vm.type === "video" && !this.isEmbedSrc(this.mediaSrc(vm)),
+      showVideoEmbed: isWork && vm.type === "video" && this.isEmbedSrc(this.mediaSrc(vm)),
+      showSplat: isWork && vm.type === "splat" && this.isSplatFile(this.mediaSrc(vm)),
+      showSplatEmbed: isWork && vm.type === "splat" && !!this.mediaSrc(vm) && !this.isSplatFile(this.mediaSrc(vm)),
+      showSplatEmpty: isWork && vm.type === "splat" && !this.mediaSrc(vm),
+      currentSplatSrc: vm.type === "splat" ? this.mediaSrc(vm) : "",
+      showImageSrc: isWork && vm.type === "image" && !!vm.src,
+      showImageSlot: isWork && vm.type === "image" && !vm.src,
+      currentVideoSrc: vm.type === "video" ? this.mediaSrc(vm) : "",
+      currentImageBgStyle: "position:absolute; inset:0; background-size:cover; background-position:center; background-image:url('" + (vm.type === "image" ? (vm.src || "") : "") + "');",
+      currentImageSlotId: viewerSlotId,
+      viewerCanDelete: isWork && vm.type === "image" && !vm.src && this.slotFilled(viewerSlotId),
+      deleteViewerImage: () => {
+        if (window.imageSlotClear) window.imageSlotClear(viewerSlotId);
+        setTimeout(() => this.refreshSlotState(), 300);
+      },
+      viewerCanDeleteVideo: isWork && vm.type === "video" && !!this.mediaSrc(vm),
+      deleteViewerVideo: () => { this.hideVid(this.mediaSrc(vm)); },
+      vidAuto: this.props.autoplayVideos ?? true,
+      mediaChips: w.id !== 1 ? [] : w.media.map((m, i) => ({
+        label: m.type === "360" ? "360°" : (m.type === "video" ? "Video" : (m.type === "splat" ? "3D" : "Image")),
+        onSelect: () => this.setState({ mediaIndex: i }),
+        style: this.chipStyle(i === s.mediaIndex),
+      })),
+      showSoundBtn: isWork && w.id === 1,
+      toggleSound: () => this.setState((p) => ({ soundOn: !p.soundOn })),
+      soundBtnStyle: "border:none; cursor:pointer; font-family:inherit; border-radius:9999px; padding:8px 18px; font-size:13px; font-weight:500; background:#fff; color:#000; display:inline-flex; align-items:center; gap:6px; transition:transform 0.2s;",
+      soundBtnLabel: s.soundOn ? "Spatial Sound: ON" : "Sound: OFF",
+      currentWorkLink: this.props["work" + w.id + "Link"] || "#",
+      visitBtnMargin: "0",
+      work1Link: this.props.work1Link || "#",
+      work2Link: this.props.work2Link || "#",
+      work3Link: this.props.work3Link || "#",
+      work4Link: this.props.work4Link || "#",
+      galleryCells: galleryCells,
+      lightboxOpen: !!s.lightbox,
+      lightboxIsSlot: !!(s.lightbox && s.lightbox.type === "slot"),
+      lightboxIsVideoFile: !!(s.lightbox && s.lightbox.type === "video"),
+      lightboxIsVideoEmbed: !!(s.lightbox && s.lightbox.type === "embed"),
+      lightboxSlotId: (s.lightbox && s.lightbox.id) || "",
+      lightboxSrc: (s.lightbox && s.lightbox.src) || "",
+      closeLightbox: () => this.setState({ lightbox: null }),
+      stopClick: (e) => e.stopPropagation(),
+      nextTitle: nextW.title,
+      goPrevWork: () => this.navigate("work", prevW.id),
+      goNextWork: () => this.navigate("work", nextW.id),
+    }, dyn);
+  }
+
+  componentDidMount() {
+    this.refreshSlotState();
+    this.parseHash();
+    this._onHash = () => this.parseHash();
+    window.addEventListener("hashchange", this._onHash);
+    this._onKey = (e) => { if (e.key === "Escape" && this.state.lightbox) this.setState({ lightbox: null }); };
+    window.addEventListener("keydown", this._onKey);
+    this.setupHeroVideo();
+    this.managePano();
+    this.loadHiddenVids();
+    // A drop into any <image-slot> flips its data-filled attribute — re-render
+    // so the viewer fallback and card thumbnails pick the image up immediately.
+    this._slotObs = new MutationObserver(() => {
+      clearTimeout(this._slotT);
+      this._slotT = setTimeout(() => { this.refreshSlotState(); this.forceUpdate(); }, 200);
+    });
+    this._slotObs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-filled"] });
+  }
+  componentDidUpdate() {
+    this.managePano();
+    this.manageSplat();
+    this.manageSound();
+  }
+
+  manageSound() {
+    const src = this.props.work1Audio || "";
+    const active = this.state.page === "work" && this.state.workId === 1 && this.state.soundOn && !!src;
+    if (active) {
+      if (!this._audio || this._audioSrc !== src) {
+        if (this._audio) { this._audio.pause(); }
+        this._audio = new Audio(src);
+        this._audio.loop = true;
+        this._audioSrc = src;
+      }
+      if (this._audio.paused) this._audio.play().catch(() => {});
+    } else if (this._audio && !this._audio.paused) {
+      this._audio.pause();
+    }
+  }
+
+  manageSplat() {
+    const c = this.splatCanvasRef.current;
+    const cm = this.currentMedia();
+    const src = cm && cm.type === "splat" ? this.mediaSrc(cm) : "";
+    const active = this.state.page === "work" && !!src && this.isSplatFile(src);
+    if (active && c) this.setupSplat(c, src);
+    else this.teardownSplat();
+  }
+
+  teardownSplat() {
+    if (this._splat) {
+      this._splat.disposed = true;
+      if (this._splat.engine) this._splat.engine.dispose();
+      if (this._splat.onResize) window.removeEventListener("resize", this._splat.onResize);
+      this._splat = null;
+    }
+  }
+
+  loadScriptOnce(url) {
+    this._scripts = this._scripts || {};
+    if (!this._scripts[url]) {
+      this._scripts[url] = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = url;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error("failed: " + url));
+        document.head.appendChild(s);
+      });
+    }
+    return this._scripts[url];
+  }
+
+  setupSplat(canvas, src) {
+    if (this._splat && this._splat.src === src && this._splat.canvas === canvas) return;
+    this.teardownSplat();
+    const st = { canvas, src, engine: null, disposed: false, onResize: null };
+    this._splat = st;
+    this.loadScriptOnce("https://cdn.babylonjs.com/babylon.js")
+      .then(() => this.loadScriptOnce("https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"))
+      .then(() => {
+        if (st.disposed || !window.BABYLON) return;
+        const B = window.BABYLON;
+        const engine = new B.Engine(canvas, true, { adaptToDeviceRatio: true });
+        st.engine = engine;
+        const scene = new B.Scene(engine);
+        scene.clearColor = new B.Color4(0.04, 0.04, 0.055, 1);
+        const cam = new B.ArcRotateCamera("cam", -Math.PI / 2, Math.PI / 2.1, 4, B.Vector3.Zero(), scene);
+        cam.attachControl(canvas, true);
+        cam.wheelPrecision = 40;
+        cam.lowerRadiusLimit = 0.5;
+        cam.upperRadiusLimit = 20;
+        B.SceneLoader.ImportMeshAsync(null, "", src, scene).catch((e) => console.warn("splat load failed", e));
+        engine.runRenderLoop(() => { if (!st.disposed) scene.render(); });
+        st.onResize = () => engine.resize();
+        window.addEventListener("resize", st.onResize);
+      })
+      .catch(() => {});
+  }
+  componentWillUnmount() {
+    window.removeEventListener("hashchange", this._onHash);
+    window.removeEventListener("keydown", this._onKey);
+    if (this._slotObs) { this._slotObs.disconnect(); this._slotObs = null; }
+    clearTimeout(this._slotT);
+    this.teardownPano();
+    this.teardownSplat();
+    if (this._audio) { this._audio.pause(); this._audio = null; }
+    if (this._jelly) { this._jelly.dispose(); this._jelly = null; }
+  }
+
+  setupHeroVideo() {
+    const v = this.heroVideoRef.current;
+    if (!v || this._heroVid) return;
+    this._heroVid = true;
+    const kick = () => {
+      v.muted = true;
+      v.loop = true;
+      v.playsInline = true;
+      v.play().catch(() => {});
+    };
+    kick();
+    v.addEventListener("loadeddata", () => { if (!v.ended) kick(); });
+    v.addEventListener("click", () => {
+      if (v.ended || v.paused) {
+        v.currentTime = 0;
+        v.play().catch(() => {});
+      }
+    });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && v.paused && !v.ended) kick(); });
+  }
+
+  setupJelly() {
+    const canvas = this.jellyCanvasRef.current;
+    if (!canvas || this._jelly) return;
+    const ctx = canvas.getContext("2d");
+    const R = (a, b) => a + Math.random() * (b - a);
+    const COLORS = [[160, 200, 255], [190, 170, 255], [150, 230, 255], [210, 190, 255]];
+    const st = { raf: 0, mx: -9999, my: -9999, jellies: [], parts: [], init: false, last: 0 };
+
+    const spawn = (w, h, bottom) => {
+      const r = Math.min(w, h) * R(0.15, 0.18);
+      return {
+        x: R(0.52, 0.72) * w,
+        y: bottom ? h * 0.95 : R(0.35, 0.5) * h,
+        r, c: COLORS[0],
+        vx: 0, vy: 0, glow: 0, fade: 0,
+        ph: R(0, 6.28), ps: R(0.5, 0.65), sp: R(4.5, 6.5), sway: R(0.16, 0.24),
+      };
+    };
+
+    const drawJelly = (j, t, pulse) => {
+      const r = j.r * (1 + pulse * 0.07);
+      const cr = j.c[0], cg = j.c[1], cb = j.c[2];
+      const A = (0.16 + j.glow * 0.2) * j.fade;
+      const C = (a) => "rgba(" + cr + "," + cg + "," + cb + "," + a + ")";
+      ctx.save();
+      ctx.translate(j.x, j.y);
+      ctx.rotate(Math.sin(t * j.sway + j.ph) * 0.1);
+
+      // fine hair-like fringe around the rim
+      const FR = 34;
+      ctx.lineWidth = 0.7;
+      for (let k = 0; k < FR; k++) {
+        const fx = (k / (FR - 1) - 0.5) * 2 * r * 0.96;
+        const len = r * (0.9 + 0.5 * Math.sin(j.ph + k * 2.3));
+        ctx.beginPath();
+        ctx.moveTo(fx, r * 0.05);
+        for (let sSeg = 1; sSeg <= 6; sSeg++) {
+          const f = sSeg / 6;
+          ctx.lineTo(fx + Math.sin(t * 1.1 + j.ph + k * 0.7 + f * 4) * r * 0.13 * f, r * 0.05 + len * f);
+        }
+        ctx.strokeStyle = C(A * 0.35);
+        ctx.stroke();
+      }
+
+      // four long flowing oral arms (layered ribbons)
+      for (let k = 0; k < 4; k++) {
+        const bx = (k / 3 - 0.5) * r * 0.5;
+        const len = r * (3.0 + 0.5 * Math.sin(j.ph + k * 1.9));
+        for (let layer = 0; layer < 3; layer++) {
+          ctx.beginPath();
+          ctx.moveTo(bx, r * 0.1);
+          for (let sSeg = 1; sSeg <= 14; sSeg++) {
+            const f = sSeg / 14;
+            const swayAmp = r * (0.28 + layer * 0.07) * f;
+            const xx = bx * (1 - f * 0.4) + Math.sin(t * 0.9 + j.ph + k * 1.6 + layer * 0.5 + f * 5.5) * swayAmp;
+            ctx.lineTo(xx, r * 0.1 + len * f);
+          }
+          ctx.strokeStyle = C(A * (0.5 - layer * 0.13));
+          ctx.lineWidth = 2.6 - layer * 0.9;
+          ctx.stroke();
+        }
+      }
+
+      // bell
+      const grad = ctx.createRadialGradient(0, -r * 0.25, r * 0.1, 0, 0, r * 1.15);
+      grad.addColorStop(0, C(A * 1.35));
+      grad.addColorStop(0.7, C(A * 0.5));
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.beginPath();
+      ctx.moveTo(-r, 0);
+      ctx.bezierCurveTo(-r, -r * 1.3, r, -r * 1.3, r, 0);
+      const lobes = 6;
+      for (let m = 0; m < lobes; m++) {
+        const x1 = r - (m + 0.5) * (2 * r / lobes);
+        const x2 = r - (m + 1) * (2 * r / lobes);
+        ctx.quadraticCurveTo(x1, r * 0.22 * (1 + pulse * 0.4), x2, 0);
+      }
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = C(A * 0.9);
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // inner glow
+      ctx.beginPath();
+      ctx.ellipse(0, -r * 0.38, r * 0.5, r * 0.36, 0, 0, 6.283);
+      ctx.fillStyle = "rgba(255,255,255," + (A * 0.28) + ")";
+      ctx.fill();
+
+      // moon-jelly four-ring clover
+      for (let k = 0; k < 4; k++) {
+        const ang = k * 1.5708 + 0.7854;
+        const gx = Math.cos(ang) * r * 0.26;
+        const gy = -r * 0.38 + Math.sin(ang) * r * 0.2;
+        ctx.beginPath();
+        ctx.ellipse(gx, gy, r * 0.14, r * 0.11, ang, 0, 6.283);
+        ctx.strokeStyle = "rgba(255,255,255," + (A * 0.75) + ")";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+
+    const loop = (now) => {
+      st.raf = requestAnimationFrame(loop);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      const dw = Math.round(w * dpr), dh = Math.round(h * dpr);
+      if (canvas.width !== dw || canvas.height !== dh) { canvas.width = dw; canvas.height = dh; }
+      if (!st.init) {
+        st.jellies.push(spawn(w, h, false));
+        for (let i = 0; i < 70; i++) st.parts.push({ x: R(0, w), y: R(0, h), s: R(0.6, 1.8), v: R(4, 12), a: R(0.05, 0.18), ph: R(0, 6.28) });
+        st.init = true;
+      }
+      const t = now / 1000;
+      const dt = Math.min(0.05, (now - (st.last || now - 16)) / 1000);
+      st.last = now;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "#010204");
+      g.addColorStop(0.6, "#02060d");
+      g.addColorStop(1, "#041019");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      for (const p of st.parts) {
+        p.y -= p.v * dt;
+        p.x += Math.sin(t * 0.5 + p.ph) * 0.15;
+        if (p.y < -4) { p.y = h + 4; p.x = R(0, w); }
+        ctx.globalAlpha = p.a * (0.7 + 0.3 * Math.sin(t + p.ph));
+        ctx.fillStyle = "#9fd0ff";
+        ctx.fillRect(p.x, p.y, p.s, p.s);
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "lighter";
+      for (const j of st.jellies) {
+        const pulse = Math.sin(t * j.ps + j.ph);
+        j.fade = Math.min(1, j.fade + dt * 0.4);
+        j.y -= (j.sp * (0.6 + 0.5 * Math.max(0, pulse))) * dt * (j.r / 90);
+        j.x += Math.sin(t * j.sway + j.ph) * 0.3;
+        const dx = j.x - st.mx, dy = j.y - st.my, d2 = dx * dx + dy * dy, RAD = 260;
+        if (d2 < RAD * RAD) {
+          const d = Math.sqrt(d2) || 1;
+          const f = (1 - d / RAD) * 26;
+          j.vx += (dx / d) * f * dt;
+          j.vy += (dy / d) * f * dt;
+          j.glow = Math.min(1, j.glow + dt * 2.5);
+        } else {
+          j.glow = Math.max(0, j.glow - dt);
+        }
+        j.x += j.vx; j.y += j.vy;
+        j.vx *= 0.94; j.vy *= 0.94;
+        if (j.x < -j.r * 2) j.x = w + j.r;
+        if (j.x > w + j.r * 2) j.x = -j.r;
+        if (j.y < -j.r * 4) Object.assign(j, spawn(w, h, true));
+        drawJelly(j, t, pulse);
+      }
+      ctx.globalCompositeOperation = "source-over";
+    };
+
+    const onMove = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      st.mx = e.clientX - rect.left;
+      st.my = e.clientY - rect.top;
+    };
+    window.addEventListener("pointermove", onMove);
+    st.raf = requestAnimationFrame(loop);
+    this._jelly = {
+      dispose: () => {
+        cancelAnimationFrame(st.raf);
+        window.removeEventListener("pointermove", onMove);
+      },
+    };
+  }
+
+  managePano() {
+    const c = this.panoCanvasRef.current;
+    const cm = this.currentMedia();
+    const active = this.state.page === "work" && cm && cm.type === "360";
+    if (active && c) this.setupPano(c, cm.src);
+    else this.teardownPano();
+  }
+
+  teardownPano() {
+    if (this._pano) { this._pano.dispose(); this._pano = null; }
+  }
+
+  setupPano(canvas, src) {
+    if (this._pano && this._pano.src === src && this._pano.canvas === canvas) return;
+    this.teardownPano();
+    const gl = canvas.getContext("webgl");
+    if (!gl) return;
+    const VS = "attribute vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}";
+    const FS = "precision mediump float;uniform sampler2D t;uniform vec2 res;uniform float yaw;uniform float pitch;uniform float fov;void main(){vec2 ndc=(gl_FragCoord.xy/res)*2.0-1.0;float ta=tan(fov*0.5);vec3 d=normalize(vec3(ndc.x*ta*(res.x/res.y),ndc.y*ta,-1.0));float cp=cos(pitch);float sp=sin(pitch);d=vec3(d.x,d.y*cp-d.z*sp,d.y*sp+d.z*cp);float cy=cos(yaw);float sy=sin(yaw);d=vec3(d.x*cy+d.z*sy,d.y,-d.x*sy+d.z*cy);float u=atan(d.x,-d.z)/6.2831853+0.5;float v=0.5-asin(clamp(d.y,-1.0,1.0))/3.14159265;gl_FragColor=texture2D(t,vec2(u,v));}";
+    const mk = (ty, sc) => { const sh = gl.createShader(ty); gl.shaderSource(sh, sc); gl.compileShader(sh); return sh; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, mk(gl.VERTEX_SHADER, VS));
+    gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(pr);
+    gl.useProgram(pr);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, "p");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([12, 12, 14, 255]));
+    const setP = () => {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    };
+    setP();
+    const pano = { canvas, src, yaw: 0, pitch: 0, fov: 1.3, auto: this.props.panoAutoRotate ?? true, raf: 0, drag: null, dispose: null };
+    const img = new Image();
+    img.onload = () => {
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      setP();
+    };
+    img.src = src;
+    const uRes = gl.getUniformLocation(pr, "res");
+    const uYaw = gl.getUniformLocation(pr, "yaw");
+    const uPitch = gl.getUniformLocation(pr, "pitch");
+    const uFov = gl.getUniformLocation(pr, "fov");
+    const down = (e) => {
+      pano.drag = { x: e.clientX, y: e.clientY };
+      pano.auto = false;
+      if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch (err) {} }
+      canvas.style.cursor = "grabbing";
+    };
+    const move = (e) => {
+      if (!pano.drag) return;
+      const dx = e.clientX - pano.drag.x;
+      const dy = e.clientY - pano.drag.y;
+      pano.drag = { x: e.clientX, y: e.clientY };
+      pano.yaw -= dx * 0.0035;
+      pano.pitch = Math.max(-1.45, Math.min(1.45, pano.pitch + dy * 0.0035));
+    };
+    const up = () => { pano.drag = null; canvas.style.cursor = "grab"; };
+    canvas.addEventListener("pointerdown", down);
+    canvas.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    const loop = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cw = Math.max(1, Math.round(canvas.clientWidth * dpr));
+      const ch = Math.max(1, Math.round(canvas.clientHeight * dpr));
+      if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+      if (pano.auto) pano.yaw += 0.0007;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.useProgram(pr);
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+      gl.uniform1f(uYaw, pano.yaw);
+      gl.uniform1f(uPitch, pano.pitch);
+      gl.uniform1f(uFov, pano.fov);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      pano.raf = requestAnimationFrame(loop);
+    };
+    pano.raf = requestAnimationFrame(loop);
+    pano.dispose = () => {
+      cancelAnimationFrame(pano.raf);
+      canvas.removeEventListener("pointerdown", down);
+      canvas.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    this._pano = pano;
+  }
+}
+</script>
+</body>
+</html>
