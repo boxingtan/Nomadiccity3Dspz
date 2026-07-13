@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>高斯粒子流体 · Scroll Orbit</title>
+<style>
+  html, body {
+    margin: 0; padding: 0;
+    background: #020305;
+    overscroll-behavior: none;
+  }
+  body { height: 300vh; }
+  #stage {
+    position: fixed; inset: 0;
+    width: 100vw; height: 100vh;
+    display: block;
+  }
+  #hint {
+    position: fixed; left: 50%; bottom: 34px;
+    transform: translateX(-50%);
+    font: 500 12px/1 "Helvetica Neue", Helvetica, "PingFang SC", sans-serif;
+    letter-spacing: 0.35em; text-indent: 0.35em;
+    color: rgba(168, 196, 190, 0.55);
+    user-select: none; pointer-events: none;
+    transition: opacity 0.8s ease;
+  }
+  #hint::after {
+    content: "";
+    display: block; margin: 10px auto 0;
+    width: 1px; height: 26px;
+    background: linear-gradient(rgba(168,196,190,0.55), rgba(168,196,190,0));
+    animation: drop 2.2s ease-in-out infinite;
+  }
+  @keyframes drop {
+    0%   { transform: scaleY(0); transform-origin: top; }
+    45%  { transform: scaleY(1); transform-origin: top; }
+    55%  { transform: scaleY(1); transform-origin: bottom; }
+    100% { transform: scaleY(0); transform-origin: bottom; }
+  }
+  a { color: #7fbfae; } a:hover { color: #a9d8cb; }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="hint">SCROLL TO EXPLORE</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var BG = new THREE.Color('#020305');
+
+  // ---------- renderer / scene / camera ----------
+  var canvas = document.getElementById('stage');
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, alpha: false, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setClearColor(BG, 1);
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 200);
+
+  // ---------- tiny 3D value noise (JS side, for clumpy density) ----------
+  function fract(x) { return x - Math.floor(x); }
+  function hash3(x, y, z) {
+    var n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123;
+    return fract(n);
+  }
+  function smooth(t) { return t * t * (3 - 2 * t); }
+  function vnoise(x, y, z) {
+    var xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+    var xf = smooth(x - xi), yf = smooth(y - yi), zf = smooth(z - zi);
+    function L(a, b, t) { return a + (b - a) * t; }
+    var c000 = hash3(xi, yi, zi),     c100 = hash3(xi + 1, yi, zi);
+    var c010 = hash3(xi, yi + 1, zi), c110 = hash3(xi + 1, yi + 1, zi);
+    var c001 = hash3(xi, yi, zi + 1), c101 = hash3(xi + 1, yi, zi + 1);
+    var c011 = hash3(xi, yi + 1, zi + 1), c111 = hash3(xi + 1, yi + 1, zi + 1);
+    return L(L(L(c000, c100, xf), L(c010, c110, xf), yf),
+             L(L(c001, c101, xf), L(c011, c111, xf), yf), zf);
+  }
+  function fbm(x, y, z) {
+    return vnoise(x, y, z) * 0.55 +
+           vnoise(x * 2.3 + 5.2, y * 2.3 + 1.3, z * 2.3 + 7.7) * 0.3 +
+           vnoise(x * 5.1 + 9.1, y * 5.1 + 3.7, z * 5.1 + 2.2) * 0.15;
+  }
+  function gauss() { // Box-Muller
+    var u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  // ---------- the flow band: a spline crossing the whole space ----------
+  // ---------- the flow: plumes surging up from the earth ----------
+  var BASE_Y = -6;
+  var PLUMES = [];
+  var K = 9;
+  for (var pk = 0; pk < K; pk++) {
+    var pa = (pk / K) * Math.PI * 2 + (Math.random() - 0.5) * 0.6;
+    var pr = 1.0 + Math.random() * 3.6;
+    var bx = Math.cos(pa) * pr, bz = Math.sin(pa) * pr;
+    var ph2 = 6.5 + Math.random() * 6.5;               // plume height
+    var lean = 0.6 + Math.random() * 2.6;
+    var la = pa + (Math.random() - 0.5) * 1.2;
+    var pts = [];
+    for (var pj = 0; pj <= 5; pj++) {
+      var pf = pj / 5;
+      pts.push(new THREE.Vector3(
+        bx + Math.cos(la) * lean * pf * pf + (Math.random() - 0.5) * 1.7 * pf,
+        BASE_Y + ph2 * pf,
+        bz + Math.sin(la) * lean * pf * pf + (Math.random() - 0.5) * 1.7 * pf));
+    }
+    PLUMES.push({
+      curve: new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.7),
+      w: 0.75 + Math.random() * 0.6,
+      h: ph2
+    });
+  }
+
+  // color stops:  emerald green -> cyan -> deep ocean blue  (muted, desaturated)
+  var STOPS = [
+    { t: 0.00, c: new THREE.Color(0x4a6b46) },  // mossy green
+    { t: 0.18, c: new THREE.Color(0x4f8f68) },  // emerald
+    { t: 0.38, c: new THREE.Color(0x74b8ad) },  // pale cyan
+    { t: 0.55, c: new THREE.Color(0x5d8fa8) },  // teal-blue
+    { t: 0.75, c: new THREE.Color(0x40669f) },  // ocean blue
+    { t: 1.00, c: new THREE.Color(0x2c4270) }   // deep blue
+  ];
+  function bandColor(t, out) {
+    for (var i = 0; i < STOPS.length - 1; i++) {
+      var a = STOPS[i], b = STOPS[i + 1];
+      if (t <= b.t) {
+        var f = (t - a.t) / (b.t - a.t);
+        out.copy(a.c).lerp(b.c, Math.max(0, Math.min(1, f)));
+        return out;
+      }
+    }
+    return out.copy(STOPS[STOPS.length - 1].c);
+  }
+
+  // ---------- build geometry ----------
+  var isMobile = /Mobi|Android|iPhone/i.test(navigator.userAgent);
+  var COUNT = isMobile ? 140000 : 280000;
+
+  var positions = new Float32Array(COUNT * 3);
+  var colors    = new Float32Array(COUNT * 3);
+  var sizes     = new Float32Array(COUNT);
+  var seeds     = new Float32Array(COUNT);
+  var softs     = new Float32Array(COUNT);
+
+  var P = new THREE.Vector3(), TAN = new THREE.Vector3(),
+      N1 = new THREE.Vector3(), N2 = new THREE.Vector3(),
+      UP = new THREE.Vector3(0, 1, 0), COL = new THREE.Color(), TMP = new THREE.Color();
+  var WHITE = new THREE.Color(0.82, 0.84, 0.82);
+
+  function writeParticle(idx, x, y, z, size) {
+    positions[idx * 3] = x; positions[idx * 3 + 1] = y; positions[idx * 3 + 2] = z;
+    colors[idx * 3] = COL.r; colors[idx * 3 + 1] = COL.g; colors[idx * 3 + 2] = COL.b;
+    sizes[idx] = size;
+    seeds[idx] = Math.random();
+  }
+
+  var i = 0, guard = 0;
+  var BAND_N = Math.floor(COUNT * 0.975);
+
+  // --- pass 1: ground mist + plumes growing skyward ---
+  while (i < BAND_N && guard < COUNT * 40) {
+    guard++;
+    var x, y, z, offLen, topness = 0;
+
+    if (Math.random() < 0.30) {
+      // low, wide skirt of mist the plumes grow out of
+      var ga = Math.random() * Math.PI * 2;
+      var gr = Math.pow(Math.random(), 0.55) * 7.5;
+      x = Math.cos(ga) * gr;
+      z = Math.sin(ga) * gr;
+      var mound = Math.max(0, 1 - gr / 8);
+      y = BASE_Y + Math.abs(gauss()) * (0.35 + mound * 1.3);
+      offLen = Math.min(1, Math.abs(y - BASE_Y) / 1.6);
+    } else {
+      // a rising plume
+      var pl = PLUMES[Math.floor(Math.random() * K)];
+      var t = Math.pow(Math.random(), 1.5);              // denser near the earth
+      pl.curve.getPoint(t, P);
+      pl.curve.getTangent(t, TAN);
+      N1.crossVectors(TAN, UP);
+      if (N1.lengthSq() < 0.01) N1.set(1, 0, 0); else N1.normalize();
+      N2.crossVectors(TAN, N1).normalize();
+
+      var r1 = gauss(), r2 = gauss();
+      var conc = Math.pow(Math.random(), 0.8);
+      topness = Math.max(0, (t - 0.7) / 0.3);            // 1 at the crown
+      var pw = pl.w * (1.25 - t * 0.55) * (1 + topness * 2.2); // taper, then burst apart
+      x = P.x + (N1.x * r1 + N2.x * r2) * pw * 0.5 * conc;
+      y = P.y + (N1.y * r1 + N2.y * r2) * pw * 0.5 * conc;
+      z = P.z + (N1.z * r1 + N2.z * r2) * pw * 0.5 * conc;
+      offLen = Math.min(1, Math.sqrt(r1 * r1 + r2 * r2) * conc / 2.0);
+    }
+
+    // noise ridges: flame-like licks pulled further upward
+    var ridge = fbm(x * 0.5 + 40.0, y * 0.35, z * 0.5);
+    ridge = Math.pow(Math.max(0, ridge - 0.35) / 0.65, 1.6) * 2.6;
+    y += ridge * (0.3 + 0.7 * Math.random());
+
+    var d = fbm(x * 0.55, y * 0.4, z * 0.55);
+    if (Math.random() > Math.pow(d, 1.4) * 2.2 * (1 - topness * 0.6)) continue; // carve; crowns dissolve
+
+    offLen = Math.min(1, offLen + ridge * 0.4);
+
+    // colours interweave EVERYWHERE: pure noise patches, no gradient poles
+    var swirl = fbm(x * 0.28 + 21.7, y * 0.28 + 8.2, z * 0.28);
+    var ct = 0.5 + (swirl - 0.5) * 2.4 + (Math.random() - 0.5) * 0.08;
+    bandColor(Math.max(0, Math.min(1, ct)), COL);
+
+    // white foam on the licks + scattered grey-white sparkle
+    if (ridge > 0.7 && Math.random() < 0.4) COL.lerp(WHITE, 0.3 + Math.random() * 0.35);
+    else if (Math.random() < 0.09) COL.lerp(WHITE, 0.5 + Math.random() * 0.4);
+
+    // interior darker (self-shadowing), rim catches light, billow texture
+    var lum = 0.55 + 0.75 * Math.pow(offLen, 1.1) * (0.65 + Math.random() * 0.35);
+    lum *= 0.6 + 0.9 * fbm(x * 1.6 + 3.1, y * 1.6, z * 1.6);
+    // higher = airier & brighter-edged
+    lum *= 1 + topness * 0.15;
+
+    // ~12% become big soft "volume" puffs that fill the body of the flow
+    if (Math.random() < 0.12) {
+      COL.multiplyScalar(lum * 0.9);
+      writeParticle(i, x, y, z, 3.0 + Math.random() * 3.5);
+      softs[i] = 1;
+      i++;
+      continue;
+    }
+
+    COL.multiplyScalar(lum);
+
+    writeParticle(i, x, y, z, 0.45 + Math.pow(Math.random(), 2.6) * 2.0);
+    i++;
+  }
+
+  // --- pass 2: beaded droplets shaken loose, climbing above the crowns ---
+  while (i < COUNT) {
+    var pl2 = PLUMES[Math.floor(Math.random() * K)];
+    var bt = 0.5 + Math.random() * 0.5;
+    pl2.curve.getPoint(bt, P);
+
+    var br = 0.04 + Math.pow(Math.random(), 2.0) * 0.20;          // bubble radius
+    var away = 0.4 + Math.pow(Math.random(), 1.8) * 2.2;
+    var ang = Math.random() * Math.PI * 2;
+    var cx = P.x + Math.cos(ang) * away;
+    var cy = P.y + Math.random() * 3.2;                            // always upward
+    var cz = P.z + Math.sin(ang) * away;
+
+    bandColor(Math.max(0, Math.min(1, 0.5 + (fbm(cx * 0.28 + 21.7, cy * 0.28 + 8.2, cz * 0.28) - 0.5) * 2.4 + (Math.random() - 0.5) * 0.1)), COL);
+    if (Math.random() < 0.25) COL.lerp(WHITE, 0.4 + Math.random() * 0.4);
+    COL.multiplyScalar(0.85 + Math.random() * 0.45);
+
+    var grains = Math.min(COUNT - i, 24 + Math.floor(br * 320));
+    for (var g = 0; g < grains; g++) {
+      var th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+      var rr = br * (0.85 + Math.random() * 0.2);                 // shell, slightly fuzzy
+      writeParticle(i,
+        cx + rr * Math.sin(ph) * Math.cos(th),
+        cy + rr * Math.sin(ph) * Math.sin(th),
+        cz + rr * Math.cos(ph),
+        0.4 + Math.random() * 0.9);
+      i++;
+    }
+  }
+
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color',    new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('aSize',    new THREE.BufferAttribute(sizes, 1));
+  geo.setAttribute('aSeed',    new THREE.BufferAttribute(seeds, 1));
+  geo.setAttribute('aSoft',    new THREE.BufferAttribute(softs, 1));
+  geo.setDrawRange(0, i);
+
+  // ---------- shader: gaussian splat + pseudo depth-of-field ----------
+  var uniforms = {
+    uTime:   { value: 0 },
+    uFocus:  { value: 16.0 },   // focal distance (world units from camera)
+    uScale:  { value: 1.0 },    // px per world unit at dist=1
+    uFade:   { value: 0.010 }   // distance fog into black
+  };
+
+  var material = new THREE.ShaderMaterial({
+    uniforms: uniforms,
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: THREE.NormalBlending,
+    vertexShader: [
+      'attribute float aSize;',
+      'attribute float aSeed;',
+      'attribute float aSoft;',
+      'varying vec3 vColor;',
+      'varying float vAlpha;',
+      'varying float vBlur;',
+      'varying float vSoft;',
+      'uniform float uTime;',
+      'uniform float uFocus;',
+      'uniform float uScale;',
+      'uniform float uFade;',
+      'void main() {',
+      '  vColor = color;',
+      '  vec3 p = position;',
+      // organic rising drift — a slow wave travelling upward, never touching the buffer
+      '  float ph = aSeed * 6.28318;',
+      '  p.x += 0.10 * sin(uTime * 0.33 + position.y * 0.55 + ph);',
+      '  p.y += 0.14 * sin(uTime * 0.5 - position.y * 0.7 + ph * 1.7);',
+      '  p.z += 0.10 * sin(uTime * 0.31 + position.x * 0.48 + ph * 0.6);',
+      '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
+      '  float dist = -mv.z;',
+      // pseudo depth of field: circle of confusion grows away from focus plane
+      '  float coc = abs(dist - uFocus) / uFocus;',
+      '  vBlur = smoothstep(0.03, 0.85, coc);',
+      '  float px = aSize * uScale / dist;',
+      '  gl_PointSize = px * (1.0 + vBlur * 3.2);',
+      // out-of-focus splats spread their energy => more transparent
+      '  vAlpha = mix(1.0, 0.14, vBlur);',
+      '  vSoft = aSoft;',
+      '  vAlpha *= mix(1.0, 0.16, aSoft);',
+      // atmospheric fade into the black
+      '  vAlpha *= exp(-dist * uFade);',
+      '  gl_Position = projectionMatrix * mv;',
+      '}'
+    ].join('\n'),
+    fragmentShader: [
+      'varying vec3 vColor;',
+      'varying float vAlpha;',
+      'varying float vBlur;',
+      'varying float vSoft;',
+      'void main() {',
+      '  vec2 uv = gl_PointCoord - 0.5;',
+      '  float d2 = dot(uv, uv) * 4.0;',
+      '  if (d2 > 1.0) discard;',
+      // gaussian falloff: tight & hard in focus, wide & soft when blurred
+      '  float k = mix(mix(12.0, 2.2, vBlur), 2.4, vSoft);',
+      '  float a = exp(-d2 * k);',
+      '  a *= smoothstep(1.0, 0.82, d2);',
+      '  gl_FragColor = vec4(vColor, a * vAlpha);',
+      '}'
+    ].join('\n'),
+    vertexColors: true
+  });
+
+  scene.add(new THREE.Points(geo, material));
+
+  // ---------- scroll -> cinematic orbit (positions never move) ----------
+  var scrollTarget = 0;   // 0..1 raw
+  var scrollSmooth = 0;   // lerped
+
+  function readScroll() {
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    scrollTarget = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+  }
+  window.addEventListener('scroll', readScroll, { passive: true });
+  readScroll();
+  // debug/preview hook: jump to a progress point without scrolling
+  window.__setScroll = function (v) { scrollTarget = v; scrollSmooth = v; };
+
+  var hint = document.getElementById('hint');
+  var lookAt = new THREE.Vector3();
+  var camPos = new THREE.Vector3();
+
+  function placeCamera(s, time) {
+    // orbit the rising column while climbing with it — 黄河之水天上来
+    var angle = -0.55 + s * Math.PI * 1.4;
+    var radius = 16.5 - 5.0 * Math.sin(s * Math.PI);
+
+    // the gaze climbs from the earth up through the crowns
+    lookAt.set(0, -4.2 + s * 7.5, 0);
+
+    camPos.set(
+      lookAt.x + Math.cos(angle) * radius,
+      -5.0 + s * 10.5,
+      lookAt.z + Math.sin(angle) * radius
+    );
+    // faint hand-held idle drift
+    camPos.x += Math.sin(time * 0.14) * 0.35;
+    camPos.y += Math.sin(time * 0.11 + 2.0) * 0.28;
+
+    camera.position.copy(camPos);
+    camera.lookAt(lookAt);
+
+    // keep focus on the heart of the flow
+    uniforms.uFocus.value = camera.position.distanceTo(lookAt);
+  }
+
+  // ---------- resize ----------
+  function resize() {
+    var w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    var fovRad = camera.fov * Math.PI / 180;
+    uniforms.uScale.value = (h * renderer.getPixelRatio() * 0.5) / Math.tan(fovRad / 2) * 0.05;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---------- loop ----------
+  var clock = new THREE.Clock();
+  function tick() {
+    var t = clock.getElapsedTime();
+    uniforms.uTime.value = t;
+
+    // lerp with inertia — silky even on abrupt scroll stops
+    scrollSmooth += (scrollTarget - scrollSmooth) * 0.045;
+
+    placeCamera(scrollSmooth, t);
+    hint.style.opacity = scrollSmooth > 0.02 ? '0' : '1';
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+</script>
+</body>
+</html>

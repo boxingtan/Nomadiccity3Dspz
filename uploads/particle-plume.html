@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Body Nebula — Particle Plume 3D</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: #000; height: 100%; overflow: hidden; }
+  canvas#plume { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  canvas#plume.dragging { cursor: grabbing; }
+  .hint {
+    position: absolute; left: 16px; bottom: 16px; border-radius: 9999px; padding: 8px 16px;
+    font: 12px/1 ui-sans-serif, system-ui, sans-serif; color: rgba(255,255,255,0.85);
+    background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.12);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,0.1); pointer-events: none;
+  }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
+</head>
+<body>
+<canvas id="plume"></canvas>
+<div class="hint">3D — drag to rotate · scroll to zoom</div>
+<script>
+(function () {
+  var canvas = document.getElementById("plume");
+  var THREE = window.THREE;
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, alpha: false, powerPreference: "high-performance" });
+  renderer.setClearColor(0x000000, 1);
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(46, 1, 0.1, 200);
+
+  // ---------- geometry: hierarchical powder plume ----------
+  var mobile = window.innerWidth < 900;
+  var BODY = mobile ? 90000 : 210000;
+  var BOKEH = mobile ? 1500 : 2800;
+  function g() { return (Math.random() + Math.random() + Math.random() - 1.5) * 0.9; }
+  var stops = [
+    [1.0, 0.68, 0.25], [1.0, 0.45, 0.12], [0.95, 0.25, 0.15], [0.8, 0.1, 0.25],
+    [0.85, 0.3, 0.72], [0.62, 0.35, 0.98], [0.4, 0.38, 1.0],
+  ];
+  function ramp(t) {
+    t = Math.min(0.999, Math.max(0, t));
+    var f = t * (stops.length - 1), i = Math.floor(f), u = f - i;
+    var a = stops[i], b = stops[i + 1];
+    return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+  }
+  function spine(t) {
+    return [-15 + 30 * t, -8.5 + 17 * t + Math.sin(t * 6.2) * 1.4, Math.sin(t * 3.1 + 0.5) * 2.2];
+  }
+  var M = 170, macros = [], L = [0.37, 0.79, 0.49];
+  for (var i = 0; i < M; i++) {
+    var t = Math.pow(Math.random(), 0.95);
+    var s = spine(t);
+    var spread = 1.1 + Math.sin(t * 3.14) * 1.5;
+    var m = { t: t, x: s[0] + g() * spread, y: s[1] + g() * spread * 0.75, z: s[2] + g() * spread, R: 0.6 + Math.random() * Math.random() * 1.9, subs: [] };
+    var NS = 5 + Math.floor(Math.random() * 9);
+    for (var k = 0; k < NS; k++) {
+      var d = [g(), g(), g()];
+      var dl = Math.hypot(d[0], d[1], d[2]) || 1;
+      var rr = m.R * (0.55 + Math.random() * 0.55);
+      m.subs.push({ x: m.x + (d[0] / dl) * rr, y: m.y + (d[1] / dl) * rr, z: m.z + (d[2] / dl) * rr, r: m.R * (0.22 + Math.random() * 0.3) });
+    }
+    macros.push(m);
+  }
+  function mkAttrs(n) { return { pos: new Float32Array(n * 3), col: new Float32Array(n * 3), siz: new Float32Array(n), seed: new Float32Array(n) }; }
+  var A = mkAttrs(BODY), Bk = mkAttrs(BOKEH);
+  function shade(px, py, pz, cx, cy, cz, m) {
+    var nx = px - cx, ny = py - cy, nz = pz - cz;
+    var nl = Math.hypot(nx, ny, nz) || 1;
+    nx /= nl; ny /= nl; nz /= nl;
+    var diff = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+    var ao = 0.5 + 0.5 * Math.min(1, Math.hypot(px - m.x, py - m.y, pz - m.z) / (m.R * 1.15));
+    return (0.32 + 0.78 * diff) * ao;
+  }
+  function put(Ar, i, x, y, z, t, bright, size) {
+    Ar.pos[i * 3] = x; Ar.pos[i * 3 + 1] = y; Ar.pos[i * 3 + 2] = z;
+    var rc = ramp(t + (Math.random() - 0.5) * 0.16);
+    Ar.col[i * 3] = rc[0] * bright; Ar.col[i * 3 + 1] = rc[1] * bright; Ar.col[i * 3 + 2] = rc[2] * bright;
+    Ar.siz[i] = size; Ar.seed[i] = Math.random() * 100;
+  }
+  for (var i2 = 0; i2 < BODY; i2++) {
+    var mm = macros[Math.floor(Math.random() * M)];
+    var dd = [g(), g(), g()];
+    var dl2 = Math.hypot(dd[0], dd[1], dd[2]) || 1;
+    var x, y, z, br;
+    if (Math.random() < 0.72) {
+      var sc = mm.subs[Math.floor(Math.random() * mm.subs.length)];
+      var u = Math.pow(Math.random(), 0.38) * sc.r;
+      x = sc.x + (dd[0] / dl2) * u; y = sc.y + (dd[1] / dl2) * u; z = sc.z + (dd[2] / dl2) * u;
+      br = shade(x, y, z, sc.x, sc.y, sc.z, mm);
+    } else {
+      var u2 = Math.pow(Math.random(), 0.5) * mm.R;
+      x = mm.x + (dd[0] / dl2) * u2; y = mm.y + (dd[1] / dl2) * u2; z = mm.z + (dd[2] / dl2) * u2;
+      br = shade(x, y, z, mm.x, mm.y, mm.z, mm) * 0.85;
+    }
+    put(A, i2, x, y, z, mm.t, br * (0.8 + Math.random() * 0.35), 0.02 + Math.random() * Math.random() * 0.05);
+  }
+  for (var i3 = 0; i3 < BOKEH; i3++) {
+    var m3 = macros[Math.floor(Math.random() * M)];
+    var far = Math.random() < 0.55;
+    var sp = far ? 5.5 : 2.2;
+    put(Bk, i3, m3.x + g() * sp, m3.y + g() * sp, m3.z + g() * sp * 1.4, m3.t, 0.75 + Math.random() * 0.5, far ? 0.1 + Math.random() * 0.3 : 0.05 + Math.random() * 0.12);
+  }
+  function mkGeo(Ar) {
+    var ge = new THREE.BufferGeometry();
+    ge.setAttribute("position", new THREE.BufferAttribute(Ar.pos, 3));
+    ge.setAttribute("aColor", new THREE.BufferAttribute(Ar.col, 3));
+    ge.setAttribute("aSize", new THREE.BufferAttribute(Ar.siz, 1));
+    ge.setAttribute("aSeed", new THREE.BufferAttribute(Ar.seed, 1));
+    return ge;
+  }
+  var geoBody = mkGeo(A), geoBokeh = mkGeo(Bk);
+
+  // ---------- shaders: simplex drift + fake depth-of-field ----------
+  var SNOISE = [
+    "vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}",
+    "vec4 mod289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}",
+    "vec4 permute(vec4 x){return mod289(((x*34.0)+1.0)*x);}",
+    "vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-0.85373472095314*r;}",
+    "float snoise(vec3 v){",
+    "  const vec2 C=vec2(1.0/6.0,1.0/3.0); const vec4 D=vec4(0.0,0.5,1.0,2.0);",
+    "  vec3 i=floor(v+dot(v,C.yyy)); vec3 x0=v-i+dot(i,C.xxx);",
+    "  vec3 g=step(x0.yzx,x0.xyz); vec3 l=1.0-g; vec3 i1=min(g.xyz,l.zxy); vec3 i2=max(g.xyz,l.zxy);",
+    "  vec3 x1=x0-i1+C.xxx; vec3 x2=x0-i2+C.yyy; vec3 x3=x0-D.yyy;",
+    "  i=mod289(i);",
+    "  vec4 p=permute(permute(permute(i.z+vec4(0.0,i1.z,i2.z,1.0))+i.y+vec4(0.0,i1.y,i2.y,1.0))+i.x+vec4(0.0,i1.x,i2.x,1.0));",
+    "  float n_=0.142857142857; vec3 ns=n_*D.wyz-D.xzx;",
+    "  vec4 j=p-49.0*floor(p*ns.z*ns.z);",
+    "  vec4 x_=floor(j*ns.z); vec4 y_=floor(j-7.0*x_);",
+    "  vec4 x=x_*ns.x+ns.yyyy; vec4 y=y_*ns.x+ns.yyyy; vec4 h=1.0-abs(x)-abs(y);",
+    "  vec4 b0=vec4(x.xy,y.xy); vec4 b1=vec4(x.zw,y.zw);",
+    "  vec4 s0=floor(b0)*2.0+1.0; vec4 s1=floor(b1)*2.0+1.0; vec4 sh=-step(h,vec4(0.0));",
+    "  vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy; vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;",
+    "  vec3 p0=vec3(a0.xy,h.x); vec3 p1=vec3(a0.zw,h.y); vec3 p2=vec3(a1.xy,h.z); vec3 p3=vec3(a1.zw,h.w);",
+    "  vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));",
+    "  p0*=norm.x; p1*=norm.y; p2*=norm.z; p3*=norm.w;",
+    "  vec4 m=max(0.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0); m=m*m;",
+    "  return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));",
+    "}",
+  ].join("\n");
+  var VS = [
+    "uniform float uTime; uniform float uPx; uniform float uFocus; uniform float uRange;",
+    "attribute vec3 aColor; attribute float aSize; attribute float aSeed;",
+    "varying vec3 vColor; varying float vBlur;",
+    SNOISE,
+    "void main(){",
+    "  vec3 p = position;",
+    "  float t = uTime * 0.2;",
+    "  vec3 np = p * 0.16;",
+    "  p += 0.7 * vec3(",
+    "    snoise(np + vec3(t, aSeed * 0.01, 0.0)),",
+    "    snoise(np + vec3(7.3 + t * 0.8, 2.1, aSeed * 0.01)),",
+    "    snoise(np + vec3(3.7, t * 0.9, 5.2)));",
+    "  vec4 mv = modelViewMatrix * vec4(p, 1.0);",
+    "  float dist = -mv.z;",
+    "  float coc = clamp(abs(dist - uFocus) / uRange, 0.0, 1.0);",
+    "  vBlur = coc;",
+    "  vColor = aColor;",
+    "  gl_PointSize = clamp(aSize * uPx / dist * (1.0 + coc * GROW), 1.0, 90.0);",
+    "  gl_Position = projectionMatrix * mv;",
+    "}",
+  ].join("\n");
+  var FS_BODY = [
+    "precision mediump float;",
+    "varying vec3 vColor; varying float vBlur;",
+    "void main(){",
+    "  vec2 q = gl_PointCoord * 2.0 - 1.0;",
+    "  float r2 = dot(q, q);",
+    "  if (r2 > 1.0) discard;",
+    "  float nz = sqrt(1.0 - r2);",
+    "  float lit = 0.78 + 0.22 * (q.x * 0.35 - q.y * 0.55 + nz * 0.55);",
+    "  gl_FragColor = vec4(vColor * lit * mix(1.0, 0.6, vBlur), 1.0);",
+    "}",
+  ].join("\n");
+  var FS_BOKEH = [
+    "precision mediump float;",
+    "varying vec3 vColor; varying float vBlur;",
+    "void main(){",
+    "  float d = distance(gl_PointCoord, vec2(0.5));",
+    "  float edge = mix(0.16, 0.5, vBlur);",
+    "  float a = 1.0 - smoothstep(0.5 - edge, 0.5, d);",
+    "  a *= mix(0.9, 0.14, vBlur);",
+    "  if (a < 0.02) discard;",
+    "  gl_FragColor = vec4(vColor, a);",
+    "}",
+  ].join("\n");
+  var U = { uTime: { value: 0 }, uPx: { value: 800 }, uFocus: { value: 26 }, uRange: { value: 14 } };
+  var matBody = new THREE.ShaderMaterial({ depthTest: true, depthWrite: true, defines: { GROW: "0.6" }, uniforms: U, vertexShader: VS, fragmentShader: FS_BODY });
+  var matBokeh = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.NormalBlending, defines: { GROW: "3.0" }, uniforms: U, vertexShader: VS, fragmentShader: FS_BOKEH });
+  scene.add(new THREE.Points(geoBody, matBody));
+  scene.add(new THREE.Points(geoBokeh, matBokeh));
+
+  // ---------- interaction: drag to orbit, wheel/pinch to zoom ----------
+  var st = { theta: -0.35, phi: 0.08, r: 26, tTheta: -0.35, tPhi: 0.08, tR: 26, drag: null, lastMove: 0, pinch: 0 };
+  function onDown(e) {
+    st.drag = { x: e.clientX, y: e.clientY };
+    st.lastMove = performance.now();
+    canvas.classList.add("dragging");
+    if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch (err) {} }
+  }
+  function onMove(e) {
+    if (!st.drag) return;
+    var dx = e.clientX - st.drag.x, dy = e.clientY - st.drag.y;
+    st.drag = { x: e.clientX, y: e.clientY };
+    st.tTheta += dx * 0.005;
+    st.tPhi = Math.max(-1.2, Math.min(1.2, st.tPhi + dy * 0.004));
+    st.lastMove = performance.now();
+  }
+  function onUp() { st.drag = null; canvas.classList.remove("dragging"); }
+  function onWheel(e) {
+    e.preventDefault();
+    st.tR = Math.max(12, Math.min(46, st.tR + e.deltaY * 0.02));
+    st.lastMove = performance.now();
+  }
+  canvas.addEventListener("pointerdown", onDown);
+  canvas.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onUp);
+  canvas.addEventListener("wheel", onWheel, { passive: false });
+
+  // ---------- loop: eased orbit + idle auto-rotate ----------
+  function loop() {
+    requestAnimationFrame(loop);
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      U.uPx.value = h * dpr;
+    }
+    var now = performance.now();
+    U.uTime.value = now * 0.001;
+    // idle: resume slow auto-orbit 3s after the last interaction
+    if (!st.drag && now - st.lastMove > 3000) st.tTheta += 0.0012;
+    st.theta += (st.tTheta - st.theta) * 0.08;
+    st.phi += (st.tPhi - st.phi) * 0.08;
+    st.r += (st.tR - st.r) * 0.08;
+    var R = st.r;
+    U.uFocus.value = R;
+    camera.position.set(
+      Math.sin(st.theta) * R * Math.cos(st.phi),
+      Math.sin(st.phi) * R * 0.6 + 1.5,
+      Math.cos(st.theta) * R * Math.cos(st.phi));
+    camera.lookAt(0, 0.5, 0);
+    renderer.render(scene, camera);
+  }
+  loop();
+})();
+</script>
+</body>
+</html>
